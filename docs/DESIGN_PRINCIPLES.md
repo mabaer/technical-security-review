@@ -1,6 +1,6 @@
 # Assessment Design Principles
 
-Status: proposed v0.1. Applies to Technical Security Review (TSR); intended to be reusable by a future, separate AI Security Assessment (AISA) project. This is a lightweight convention, not a compliance standard or shared runtime.
+Status: v0.2 (lightweight documentation). Applies to Technical Security Review (TSR); intended to be reusable by a future, separate AI Security Assessment (AISA) project. This is a lightweight convention, not a compliance standard or shared runtime.
 
 ## Scope and boundaries
 
@@ -50,17 +50,18 @@ Use `<PLATFORM>-<DOMAIN>-<NNN>`, e.g. `WIN-PWD-001`. IDs are immutable after pub
 
 ## Authoring and execution
 
-- Individual commands must be copyable and usable without a hidden initialization step. Declare any target-specific inputs, prerequisites, shell, connection context and privilege requirements.
-- Prefer native tooling. Organize documentation by domain and provide optional domain scripts; a full collector should orchestrate modules, not duplicate their logic. Keep documentation and executable checks in sync. A future build/test may automate consistency checks, but no generator is required now.
+- **Documentation first, automation optional.** A check may exist only in the domain documentation. Assign its ID when documenting it; reuse the ID if automation is added later. Use the [lightweight check template](CHECK_TEMPLATE.md). No runtime, script, per-check index entry or separate metadata record is required for a documentation-only check.
+- Individual commands should be copyable without hidden initialization. Declare target-specific inputs and exceptions to platform-wide prerequisites. For complex collection, reference an exact script invocation and check ID instead of duplicating implementation logic. Manual procedures are equally valid.
+- Prefer native tooling. Organize documentation by domain and provide optional domain scripts; a full collector should orchestrate modules, not duplicate their logic. For automated checks, preserve the same objective, scope and evidence semantics in documentation and scripts. Short manual commands need not duplicate compatibility guards, error handling or result wrappers. A future build/test may check semantic consistency; no generator is required now.
 - Prefer explicit output fields, structured objects, native formats, and clear errors. Never disguise text as CSV. Keep diagnostics separate from evidence. Do not silently suppress failures.
-- Capture applicability (product/version/role/deployment), scope, configured versus effective values where relevant, and metadata visibility limitations. Never interpret empty output alone as absence of a control.
+- Document common applicability, execution prerequisites, evidence handling and validation centrally in the platform README or validation document. Use check-level notes for meaningful exceptions, including scope, configured versus effective values, privilege and visibility limitations. Never interpret empty output alone as absence of a control.
 - Exclude credentials, tokens, private keys, password hashes, and unnecessary personal data. Avoid raw command lines or arbitrary configuration dumps by default. Document sensitive outputs and protect evidence outside the repository.
-- Default checks must have no intended target configuration changes. Mark expensive, broad or sensitive queries opt-in. Do not silently enable services, change execution policy, or request elevation. Document temporary local files, network management calls, logging and resource impact.
+- Default checks must have no intended target configuration changes. Mark expensive, broad or sensitive queries and scope expansions opt-in. Default is implicit for ordinary automated checks; explicitly mark opt-in and manual-only checks. Documentation-only commands are manual-only and never enter default collection automatically. Do not silently enable services, change execution policy, or request elevation. Document temporary local files, network management calls, logging and resource impact.
 - Use distinct statuses for collection and security assessment. Collection: `collected`, `partial`, `not_applicable`, `not_supported`, `access_denied`, `not_run`, `error`. Collected means evidence was obtained, not that a control passed. Security verdicts remain outside TSR.
-- Record validation status separately: `draft`, `static_reviewed`, `tested` (with environment and date), `deprecated`. Do not claim compatibility based on static inspection alone.
+- Record validation status centrally where practical (platform baseline plus exceptions), separately from collection status: `draft`, `static_reviewed`, `tested` (with environment and date), `deprecated`. Do not claim compatibility based on static inspection alone.
 
 ## Future AI assessment extension
 
-Behavioral tests need an explicit scope, synthetic fixtures, test accounts, allowed actions/targets, prohibited effects, bounded attempts/time/cost, abort criteria, cleanup and evidence redaction. Record model/deployment and version, relevant inference configuration, tool/policy versions, test inputs, observed outcomes, repetitions, and uncertainty. Use test doubles or sandboxes for tool actions; do not require real secrets or real third-party data. A successful observed test does not prove general security. Keep test outcomes distinct from collection status and analyst findings.
+Use the [extended test template](EXTENDED_TEST_TEMPLATE.md) when a lightweight check cannot safely or adequately describe a procedure. Behavioral tests are reserved for a future project and need an explicit scope, synthetic fixtures, test accounts, allowed actions/targets, prohibited effects, bounded attempts/time/cost, abort criteria, cleanup and evidence redaction. Record model/deployment and version, relevant inference configuration, tool/policy versions, test inputs, observed outcomes, repetitions, and uncertainty. Use test doubles or sandboxes for tool actions; do not require real secrets or real third-party data. A successful observed test does not prove general security. Keep test outcomes distinct from collection status and analyst findings.
 
 Reference mappings are optional, many-to-many, and versioned. References may include OWASP GenAI/Agentic Security, MITRE ATLAS, NIST AI RMF, and the MCP specification. A mapping is not a compliance claim.
