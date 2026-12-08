@@ -1,6 +1,6 @@
 # Windows Technical Security Review
 
-Status: initial modular collection (draft; runtime validation pending). The existing numbered PowerShell scripts, `Readme.txt` and `generateScript.bat` are legacy and retained during migration. Do not run legacy scripts as part of the new collection.
+Status: initial modular collection (draft; runtime validation pending). 
 
 ## Check index
 
