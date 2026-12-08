@@ -1,28 +1,32 @@
 # Windows Technical Security Review
 
-Status: initial modular collection (draft; runtime validation pending). 
+Status: initial modular collection (draft; runtime validation pending).
 
-## Check index
+## Security domains
 
-| Check | Title | Mode | Reference |
-| --- | --- | --- | --- |
-| `WIN-PWD-001` | Local Password & Account Lockout Policy | Default | [password-policy](checks/password-policy.md) |
-| `WIN-PWD-002` | Merged Password & Account Lockout Policy | Opt-in | [password-policy](checks/password-policy.md) |
-| `WIN-PWD-003` | Default AD Domain Password Policy | Opt-in | [password-policy](checks/password-policy.md) |
-| `WIN-PWD-004` | Fine-Grained AD Password Policies | Opt-in | [password-policy](checks/password-policy.md) |
-| `WIN-ACC-001` | Local User Accounts | Default | [account-management](checks/account-management.md) |
-| `WIN-ACC-002` | Built-in Administrator Account | Default | [account-management](checks/account-management.md) |
-| `WIN-ACC-003` | Built-in Guest Account | Default | [account-management](checks/account-management.md) |
-| `WIN-PRV-001` | Local Administrators Group Membership | Default | [privilege-management](checks/privilege-management.md) |
-| `WIN-PRV-002` | User Rights Assignments | Opt-in | [privilege-management](checks/privilege-management.md) |
+| Domain | Commands and procedures | Optional collection script |
+| --- | --- | --- |
+| Password Policy & Account Lockout | [Checks](checks/password-policy.md) | [password-policy.ps1](scripts/password-policy.ps1) |
+| Account Management | [Checks](checks/account-management.md) | [account-management.ps1](scripts/account-management.ps1) |
+| Privilege Management | [Checks](checks/privilege-management.md) | [privilege-management.ps1](scripts/privilege-management.ps1) |
+
+The domain documents are the check catalogue. Add new checks there using the [lightweight template](../docs/CHECK_TEMPLATE.md). Automation is optional; a documentation-only check does not need a script or an entry in this index. The scripts provide the subset currently automated.
 
 ## Usage
 
 Start in the repository root in an authorized native-architecture Windows PowerShell 5.1 session. Inspect the scripts and check documentation before running. Some checks need local elevation; no script requests elevation or changes execution policy. The ActiveDirectory module is only required for the explicitly selected AD checks. No external runtime or collector is required.
 
+### Common prerequisites and limitations
+
+- Use only authorized targets and identities with the required metadata read permissions. Local elevation may be required; security policy exports require an authorized elevated session.
+- Local SAM checks (`WIN-ACC-*`, `WIN-PRV-001`, `WIN-PWD-001/002` in the current collection) are not applicable to domain controllers. LocalAccounts cmdlets must be available; they are unavailable in 32-bit PowerShell on 64-bit Windows. CIM and secedit must be available where used.
+- Explicit AD checks require the ActiveDirectory module, authorized directory connectivity and read permissions. Replace the example DNS domain with the authorized target. AD queries and group identity resolution may produce directory traffic; normal queries may generate audit events.
+- Account names, SIDs, group memberships, timestamps and security settings are sensitive evidence. Do not commit raw evidence. Missing or empty output, access failures or restricted visibility do not establish that a control or account is absent.
+- All checks are drafts unless explicitly recorded otherwise in [VALIDATION.md](VALIDATION.md). Runtime compatibility beyond the initial lab baseline is not established.
+
 ### Individual command
 
-Copy the complete PowerShell block from the corresponding Markdown document. It has no dependency on another repository file. For AD checks replace the example DNS domain. The standalone command returns evidence directly; errors are visible to the caller.
+Copy the command from the relevant domain document. Short native commands can be run independently and intentionally omit the collection wrapper; complex checks may instead reference an exact module invocation (run from the repository root). Observe applicable prerequisites and check notes before execution. Native commands return evidence directly; module invocations also return collection status and diagnostics. Do not interpret successful collection as a security verdict.
 
 ### Targeted or domain collection
 
