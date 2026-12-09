@@ -1,6 +1,6 @@
 # Technical Security Review
 
-A practical, platform-independent collection of commands and scripts for gathering security-relevant configuration data during technical security assessments.
+A practical, platform-independent collection of commands, queries and scripts for gathering security-relevant configuration data during technical security assessments.
 
 ## Purpose
 
@@ -14,28 +14,33 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 
 | Platform | Status | Location |
 | --- | --- | --- |
-| Microsoft Windows | Existing collection (legacy; validation pending) | [Windows](Windows/) |
-| Microsoft SQL Server | Existing collection (legacy; validation pending) | [MSSQL](MSSQL/) |
+| Microsoft Windows | Implemented (PowerShell syntax passed; runtime validation pending) | [Windows](Windows/) |
+| Microsoft SQL Server | Implemented (syntax and runtime validation pending) | [MSSQL](MSSQL/) |
 | Linux / Unix | Planned | — |
 | MySQL / MariaDB | Planned | — |
 | PostgreSQL | Planned | — |
 | SAP (e.g. AS ABAP and HANA) | Planned | — |
+| Identity & Cloud Security | Planned | — |
+| SIEM Security Review & Operational Queries | Planned | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
+The future, separate AI Security Assessment project may reuse the same methodology for configuration reviews and explicitly scoped behavioral tests; see [AI Assessment Outlook](docs/AI_ASSESSMENT_OUTLOOK.md).
+
 ## Design principles
 
-The project aims to follow these principles as existing collections are reviewed and new checks are introduced:
+The project follows these design goals as new checks are introduced:
 
 - **Collection first:** Gather observable configuration data rather than assign risk ratings or compliance verdicts.
 - **Read-only by design:** Avoid intentional changes to target configurations. Collection may still generate logs, local output files, resource usage or other operational side effects.
+- **Documentation first, automation optional:** A useful standalone command or query may be added without implementing a script.
 - **Modular checks:** Make individual commands and queries understandable and independently usable wherever practical.
 - **Native tooling:** Prefer platform-native commands, shells, management interfaces and queries with minimal external dependencies.
-- **Transparency:** Document purpose, applicability, prerequisites, required privileges, output and relevant limitations.
+- **Transparency:** Keep individual checks concise; document common prerequisites centrally and material exceptions next to the command.
 - **Least privilege and data minimization:** Collect only the evidence needed for the assessment and avoid retrieving secrets or credential material unnecessarily.
 - **No automatic remediation:** Do not apply configuration changes or hardening measures.
 
-These are design goals, not a guarantee that every existing script already meets them.
+These are design goals, not guarantees. See the [design principles](docs/DESIGN_PRINCIPLES.md), [lightweight check template](docs/CHECK_TEMPLATE.md) and [extended test template](docs/EXTENDED_TEST_TEMPLATE.md).
 
 ## Usage
 
@@ -55,6 +60,13 @@ cd technical-security-review
 ```
 
 There is no universal entry point or shared runtime. Execution requirements depend on the platform and the selected script.
+
+### Platform collectors
+
+- **Windows:** [Windows README](Windows/README.md) — individual PowerShell checks, domain scripts and `Windows/collect-all.ps1`.
+- **SQL Server:** [MSSQL README](MSSQL/README.md) — standalone T-SQL, domain scripts, `MSSQL/collect-all.sql` and an optional PowerShell wrapper. Select the authorized instance and database scope explicitly.
+
+Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
 ## Evidence handling and interpretation
 
@@ -78,4 +90,4 @@ External contributions, feature requests and unsolicited pull requests are not c
 
 ## License
 
-See [LICENSE](LICENSE) for the applicable license terms, including warranty and liability provisions.
+Distributed under the [MIT License](LICENSE), including its warranty and liability provisions.
