@@ -8,7 +8,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/logging-and-auditing.md.
 
--- MSSQL-LOG-001 | Server Audit Configuration
+-- MSSQL-LOG-001 | Server Audit Configuration | Scope: Instance
 SELECT
     'MSSQL-LOG-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -23,7 +23,7 @@ SELECT
 FROM sys.server_audits
 ORDER BY name;
 
--- MSSQL-LOG-002 | Server Audit Specifications
+-- MSSQL-LOG-002 | Server Audit Specifications | Scope: Instance
 SELECT
     'MSSQL-LOG-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -42,7 +42,7 @@ LEFT JOIN sys.server_audit_specification_details AS d
     ON s.server_specification_id = d.server_specification_id
 ORDER BY s.name, d.audit_action_name;
 
--- MSSQL-LOG-003 | Database Audit Specifications
+-- MSSQL-LOG-003 | Database Audit Specifications | Scope: Database
 SELECT
     'MSSQL-LOG-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -67,7 +67,7 @@ LEFT JOIN sys.database_principals AS p
     ON d.audited_principal_id = p.principal_id
 ORDER BY s.name, d.audit_action_name;
 
--- MSSQL-LOG-004 | Server Audit Runtime Status
+-- MSSQL-LOG-004 | Server Audit Runtime Status | Scope: Instance
 SELECT
     'MSSQL-LOG-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -80,7 +80,7 @@ SELECT
 FROM sys.dm_server_audit_status
 ORDER BY name;
 
--- MSSQL-LOG-006 | Extended Events Session Configuration
+-- MSSQL-LOG-006 | Extended Events Session Configuration | Scope: Instance
 SELECT
     'MSSQL-LOG-006' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -94,7 +94,7 @@ SELECT
 FROM sys.server_event_sessions
 ORDER BY name;
 
--- MSSQL-LOG-007 | Extended Events Event and Target Inventory
+-- MSSQL-LOG-007 | Extended Events Event and Target Inventory | Scope: Instance
 SELECT
     'MSSQL-LOG-007' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -118,7 +118,7 @@ JOIN sys.server_event_session_targets AS t
     ON s.event_session_id = t.event_session_id
 ORDER BY SessionName, ComponentType, ComponentName;
 
--- MSSQL-LOG-008 | Extended Events Runtime Status
+-- MSSQL-LOG-008 | Extended Events Runtime Status | Scope: Instance
 SELECT
     'MSSQL-LOG-008' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
