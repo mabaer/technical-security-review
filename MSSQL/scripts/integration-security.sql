@@ -8,7 +8,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/integration-security.md.
 
--- MSSQL-INT-001 | Linked Server Inventory & RPC Configuration
+-- MSSQL-INT-001 | Linked Server Inventory & RPC Configuration | Scope: Instance
 SELECT
     'MSSQL-INT-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -26,7 +26,7 @@ FROM sys.servers
 WHERE is_linked = 1
 ORDER BY name;
 
--- MSSQL-INT-002 | Linked Server Login Mappings
+-- MSSQL-INT-002 | Linked Server Login Mappings | Scope: Instance
 SELECT
     'MSSQL-INT-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -42,7 +42,7 @@ LEFT JOIN sys.servers AS s ON s.server_id = l.server_id
 LEFT JOIN sys.server_principals AS p ON p.principal_id = l.local_principal_id
 ORDER BY l.server_id, l.local_principal_id;
 
--- MSSQL-INT-003 | External Data Source Inventory
+-- MSSQL-INT-003 | External Data Source Inventory | Scope: Database
 SELECT
     'MSSQL-INT-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -56,7 +56,7 @@ FROM sys.external_data_sources AS d
 LEFT JOIN sys.database_scoped_credentials AS c ON c.credential_id = d.credential_id
 ORDER BY d.name;
 
--- MSSQL-INT-004 | Server Credential Metadata
+-- MSSQL-INT-004 | Server Credential Metadata | Scope: Instance
 SELECT
     'MSSQL-INT-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -67,7 +67,7 @@ SELECT
 FROM sys.credentials
 ORDER BY name;
 
--- MSSQL-INT-005 | Database-Scoped Credential Metadata
+-- MSSQL-INT-005 | Database-Scoped Credential Metadata | Scope: Database
 SELECT
     'MSSQL-INT-005' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -79,7 +79,7 @@ SELECT
 FROM sys.database_scoped_credentials
 ORDER BY name;
 
--- MSSQL-INT-006 | User-Defined CLR Assemblies
+-- MSSQL-INT-006 | User-Defined CLR Assemblies | Scope: Database
 SELECT
     'MSSQL-INT-006' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -96,7 +96,7 @@ LEFT JOIN sys.database_principals AS p ON p.principal_id = a.principal_id
 WHERE a.is_user_defined = 1
 ORDER BY a.name;
 
--- MSSQL-INT-007 | External Execution Configuration
+-- MSSQL-INT-007 | External Execution Configuration | Scope: Instance
 SELECT
     'MSSQL-INT-007' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
