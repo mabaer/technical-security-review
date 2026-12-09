@@ -9,13 +9,13 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/authentication.md.
 
--- MSSQL-AUTH-001 | SQL Server Authentication Mode
+-- MSSQL-AUTH-001 | SQL Server Authentication Mode | Scope: Instance
 SELECT
     'MSSQL-AUTH-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
     SERVERPROPERTY('IsIntegratedSecurityOnly') AS IsIntegratedSecurityOnly;
 
--- MSSQL-AUTH-002 | Current Connection Authentication Scheme
+-- MSSQL-AUTH-002 | Current Connection Authentication Scheme | Scope: Connection
 SELECT
     'MSSQL-AUTH-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -23,7 +23,7 @@ SELECT
     CONNECTIONPROPERTY('net_transport') AS NetworkTransport,
     @@SPID AS SessionId;
 
--- MSSQL-AUTH-003 | Contained Database Authentication
+-- MSSQL-AUTH-003 | Contained Database Authentication | Scope: Both
 SELECT
     'MSSQL-AUTH-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -36,7 +36,7 @@ CROSS JOIN sys.databases AS d
 WHERE c.name = 'contained database authentication'
     AND d.database_id = DB_ID();
 
--- MSSQL-AUTH-004 | Database Principal Authentication Types
+-- MSSQL-AUTH-004 | Database Principal Authentication Types | Scope: Database
 SELECT
     'MSSQL-AUTH-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
