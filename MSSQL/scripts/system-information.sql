@@ -9,7 +9,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/system-information.md.
 
--- MSSQL-SYS-001 | SQL Server Version & Edition
+-- MSSQL-SYS-001 | SQL Server Version & Edition | Scope: Instance
 SELECT
     'MSSQL-SYS-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -20,7 +20,7 @@ SELECT
     SERVERPROPERTY('Edition') AS Edition,
     SERVERPROPERTY('EngineEdition') AS EngineEdition;
 
--- MSSQL-SYS-002 | Instance & Deployment Information
+-- MSSQL-SYS-002 | Instance & Deployment Information | Scope: Instance
 SELECT
     'MSSQL-SYS-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -31,7 +31,7 @@ SELECT
     SERVERPROPERTY('IsHadrEnabled') AS IsHadrEnabled,
     SERVERPROPERTY('Collation') AS ServerCollation;
 
--- MSSQL-SYS-003 | Current Execution Context
+-- MSSQL-SYS-003 | Current Execution Context | Scope: Connection
 SELECT
     'MSSQL-SYS-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -41,7 +41,7 @@ SELECT
     DB_NAME() AS CurrentDatabase,
     @@SPID AS SessionId;
 
--- MSSQL-SYS-004 | Database Inventory
+-- MSSQL-SYS-004 | Database Inventory | Scope: Instance
 SELECT
     'MSSQL-SYS-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -54,7 +54,7 @@ SELECT
 FROM sys.databases
 ORDER BY database_id;
 
--- MSSQL-SYS-005 | Host Operating System
+-- MSSQL-SYS-005 | Host Operating System | Scope: Instance
 SELECT
     'MSSQL-SYS-005' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
