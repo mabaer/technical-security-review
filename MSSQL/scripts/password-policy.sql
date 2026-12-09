@@ -9,7 +9,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/password-policy.md.
 
--- MSSQL-PWD-001 | SQL Login Password Policy Enforcement
+-- MSSQL-PWD-001 | SQL Login Password Policy Enforcement | Scope: Instance
 SELECT
     'MSSQL-PWD-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -20,7 +20,7 @@ SELECT
 FROM sys.sql_logins
 ORDER BY name;
 
--- MSSQL-PWD-002 | SQL Login Password Last Set Time
+-- MSSQL-PWD-002 | SQL Login Password Last Set Time | Scope: Instance
 SELECT
     'MSSQL-PWD-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -29,7 +29,7 @@ SELECT
 FROM sys.sql_logins
 ORDER BY name;
 
--- MSSQL-PWD-003 | Password Expiration & Account Lockout Status
+-- MSSQL-PWD-003 | Password Expiration & Account Lockout Status | Scope: Instance
 SELECT
     'MSSQL-PWD-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
