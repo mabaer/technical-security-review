@@ -8,7 +8,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/access-control.md.
 
--- MSSQL-ACL-001 | Database Role Inventory
+-- MSSQL-ACL-001 | Database Role Inventory | Scope: Database
 SELECT
     'MSSQL-ACL-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -24,7 +24,7 @@ LEFT JOIN sys.database_principals AS o
 WHERE r.type = 'R'
 ORDER BY r.name;
 
--- MSSQL-ACL-002 | Database Role Memberships
+-- MSSQL-ACL-002 | Database Role Memberships | Scope: Database
 SELECT
     'MSSQL-ACL-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -42,7 +42,7 @@ LEFT JOIN sys.database_principals AS p
     ON m.member_principal_id = p.principal_id
 ORDER BY r.name, p.name;
 
--- MSSQL-ACL-003 | Explicit Database Permissions
+-- MSSQL-ACL-003 | Explicit Database Permissions | Scope: Database
 SELECT
     'MSSQL-ACL-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -80,7 +80,7 @@ LEFT JOIN sys.database_principals AS t
     ON p.class = 4 AND p.major_id = t.principal_id
 ORDER BY g.name, p.class, p.major_id, p.minor_id, p.permission_name;
 
--- MSSQL-ACL-004 | Schema Ownership
+-- MSSQL-ACL-004 | Schema Ownership | Scope: Database
 SELECT
     'MSSQL-ACL-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -95,7 +95,7 @@ LEFT JOIN sys.database_principals AS p
     ON s.principal_id = p.principal_id
 ORDER BY s.name;
 
--- MSSQL-ACL-005 | Current Effective Database Permissions
+-- MSSQL-ACL-005 | Current Effective Database Permissions | Scope: Database
 SELECT
     'MSSQL-ACL-005' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
