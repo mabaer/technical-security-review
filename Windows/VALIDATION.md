@@ -1,145 +1,142 @@
-# Windows Technical Security Review
+# Windows Validation
 
-A modular collection of read-only security configuration and observation checks for authorized Windows assessments. Use individual commands, domain scripts or the platform-wide collector according to the required scope. The collection provides evidence, not compliance verdicts or remediation.
+**Status: Draft.** The twelve domain modules and platform collector have not been executed in a Windows lab. Check IDs, modes, script interfaces and result fields were inspected statically for this consolidation. Native PowerShell parser validation and runtime tests remain pending. A successful parse does not establish correctness or compatibility.
 
-**Status:** Draft; Windows runtime validation pending. See [VALIDATION.md](VALIDATION.md).
+This is a living validation plan, not a per-check certification matrix. Test modified or newly introduced behavior and record relevant exceptions. Documentation-only additions may be verified independently.
 
-## Security domains
+## 1. Lab baseline
 
-| Domain | Commands and procedures | Collection script |
+Start with authorized, disposable Windows systems. Do not change production settings to create test cases. Use known, synthetic accounts and fixtures; compare against independently inspected settings and restore or discard the lab afterwards.
+
+| Environment | Purpose | Status |
 | --- | --- | --- |
-| System Information | [Checks](checks/system-information.md) | [Script](scripts/system-information.ps1) |
-| Password Policy | [Checks](checks/password-policy.md) | [Script](scripts/password-policy.ps1) |
-| Account Management | [Checks](checks/account-management.md) | [Script](scripts/account-management.ps1) |
-| Privilege Management | [Checks](checks/privilege-management.md) | [Script](scripts/privilege-management.ps1) |
-| Authentication | [Checks](checks/authentication.md) | [Script](scripts/authentication.ps1) |
-| Network Security | [Checks](checks/network-security.md) | [Script](scripts/network-security.ps1) |
-| Logging & Auditing | [Checks](checks/logging-and-auditing.md) | [Script](scripts/logging-and-auditing.ps1) |
-| Security Protection | [Checks](checks/security-protection.md) | [Script](scripts/security-protection.ps1) |
-| Encryption | [Checks](checks/encryption.md) | [Script](scripts/encryption.ps1) |
-| Services & Features | [Checks](checks/services-and-features.md) | [Script](scripts/services-and-features.ps1) |
-| Patch Management | [Checks](checks/patch-management.md) | [Script](scripts/patch-management.ps1) |
-| File System Security | [Checks](checks/file-system-security.md) | [Script](scripts/file-system-security.ps1) |
+| Windows client, workgroup, native Windows PowerShell 5.1 | Initial default-collection baseline | Pending |
+| Windows Server member, native Windows PowerShell 5.1 | Server features and provider differences | Pending |
+| AD-joined member and authorized test domain/DC | GPO, directory queries, role applicability | Pending |
+| Non-English Windows installation | SID-based identities and localized reports | Pending |
+| Standard user vs authorized elevated session | Access and visibility differences | Pending |
+| PowerShell 7, native architecture | Compatibility and serialization | Pending |
 
-## Prerequisites and responsible use
+Record exact OS edition/build, role, shell version and bitness, permissions, relevant feature/module versions and repository revision. Do not treat successful tests in one environment as evidence for another.
 
-- Use only authorized targets and approved assessment scopes. Review the [security policy](../SECURITY.md) and the relevant check documents before running code.
-- Initial validation baseline: native-architecture Windows PowerShell 5.1 (64-bit on 64-bit Windows). PowerShell 7, Windows editions, builds and server roles may differ; compatibility has not yet been established by runtime tests.
-- Use the necessary read permissions; some checks require authorized local elevation. No script requests elevation or changes execution policy. The ActiveDirectory module is required only for explicitly selected directory password-policy checks. Other native cmdlets and providers depend on Windows edition and features.
-- Local SAM checks (WIN-ACC-*, WIN-PRV-001, WIN-PWD-001/002) do not apply to domain controllers. Domain-controller and directory assessments require separate authorization.
-- Default checks have no intended target configuration changes. Native management calls may generate audit events or update access metadata; identity resolution may contact directory infrastructure. Explicit AD checks query the specified domain. There is no automatic upload, remote scan, patch scan or remediation.
-- Password-policy exports and user-rights exports use `secedit` and temporarily write sensitive INF/log files in a unique directory under the user's temporary directory. Cleanup is attempted; interrupted runs or cleanup failures can leave files behind.
-- Run from a trusted local copy of the complete Windows directory. Review scripts before execution, especially after updating them. Do not bypass organizational execution controls.
+## 2. Syntax and interface checks
 
-## Usage
-
-Examples assume the current directory is the repository root (or the parent of the extracted `Windows` directory).
-
-### 1. Individual checks
-
-Copy the command from the relevant domain document or run the documented manual procedure. Simple commands return native evidence; complex checks may instead refer to an exact script invocation. No collector is required for standalone commands.
-
-### 2. Domain scripts
+From the repository root, parse the collector and all domain scripts without executing them:
 
 ```powershell
-# All default checks in one domain
-.\Windows\scripts\authentication.ps1
-
-# A single check
-.\Windows\scripts\account-management.ps1 -CheckId WIN-ACC-002
-
-# Multiple checks, including explicit opt-ins
-.\Windows\scripts\network-security.ps1 -CheckId WIN-NET-008,WIN-NET-010
+$files = @(Get-Item -LiteralPath '.\Windows\collect-all.ps1' -ErrorAction Stop) +
+         @(Get-ChildItem -LiteralPath '.\Windows\scripts' -Filter '*.ps1' -File -ErrorAction Stop)
+$issues = @(
+    foreach ($file in $files) {
+        $tokens = $null
+        $parseErrors = $null
+        $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            $file.FullName, [ref]$tokens, [ref]$parseErrors)
+        foreach ($issue in $parseErrors) {
+            [pscustomobject]@{
+                File = $file.FullName
+                Line = $issue.Extent.StartLineNumber
+                Message = $issue.Message
+            }
+        }
+    }
+)
+if ($issues.Count) { $issues | Format-Table -AutoSize; throw 'PowerShell parse errors detected.' }
+'PowerShell syntax check passed.'
 ```
 
-### 3. Platform-wide collector
+Run under both 5.1 and 7 when available. Before runtime testing, verify that:
 
-[`collect-all.ps1`](collect-all.ps1) orchestrates the twelve domain scripts without duplicating their collection logic. It resolves scripts relative to its own location and runs them sequentially.
+- Automated IDs match their module's `ValidateSet` and check map; all automated IDs have corresponding documented checks. IDs are unique across the catalogue.
+- Opt-in and manual-only designations match behavior. Default execution does not invoke opt-ins.
+- Check parameters and documentation examples agree. Commands are independently usable or explicitly reference a script invocation.
+- Results retain their documented fields and statuses. Warnings and error messages do not contaminate the success stream.
+- No unintended writes, configuration changes, secret collection, external uploads or broad filesystem traversal are introduced.
 
-```powershell
-# All default checks; skips File System Security without an explicit path
-.\Windows\collect-all.ps1
+## 3. Collector validation
 
-# Default checks from selected domains only
-.\Windows\collect-all.ps1 -Module authentication,network-security
+Use authorized disposable systems or a **separate copy with synthetic stub domain scripts** to exercise orchestration without querying real configuration. The stubs must have the same parameter contract and emit the normal result objects; do not replace scripts in the distributed repository.
 
-# Only selected automated checks, across domains if needed
-.\Windows\collect-all.ps1 -CheckId WIN-PWD-001,WIN-AUTH-004,WIN-LOG-001
-
-# All defaults, including filesystem metadata for this explicit target
-.\Windows\collect-all.ps1 -Path 'C:\ProgramData'
-
-# Explicit opt-in child ACL collection (non-recursive)
-.\Windows\collect-all.ps1 -CheckId WIN-FS-002 -Path 'C:\ProgramData' -MaxChildren 50
-
-# Explicitly authorized AD policy collection
-.\Windows\collect-all.ps1 -CheckId WIN-PWD-003,WIN-PWD-004 -Domain 'ad.example.com'
-```
-
-| Parameter | Behavior |
+| Test | Expected behavior |
 | --- | --- |
-| No selection | Default checks in all domains; filesystem skipped if no `-Path`. |
-| `-Module` | Default checks in named domains. Use the script basename without `.ps1`. |
-| `-CheckId` | Only the specified automated IDs; explicitly selects opt-in checks. Cannot be combined with `-Module`. |
-| `-Domain` | Required for WIN-PWD-003/004; rejected otherwise. |
-| `-Path` | One explicit absolute local drive-letter path for filesystem checks. Required for explicit filesystem selection; rejected if filesystem is not selected. |
-| `-MaxChildren` | Only with explicit WIN-FS-002. Default 100; allowed range 1–500. |
+| Run with no arguments | Only current default IDs from eleven domains; filesystem skipped with a warning. No AD policy queries or opt-ins. |
+| Default run with `-Path 'C:\ProgramData'` | Adds filesystem defaults FS-001 and FS-003 for the specified object, never FS-002. |
+| `-Module authentication,network-security` | Default IDs only from AUTH and NET. |
+| `-CheckId WIN-PWD-001,WIN-AUTH-004,WIN-LOG-001` | Exactly these three IDs; no other checks. |
+| Repeat an ID or module name | No duplicate executions/results. |
+| Explicit opt-in (e.g. NET-010) | Executes only when requested. |
+| Manual ID (AUTH-007), unknown ID, unknown domain/module | Reject before any collection; no fallback to defaults. |
+| `-Module` and `-CheckId` together | Parameter binding rejects the combination. |
+| AD ID without `-Domain`, or `-Domain` without AD selection | Reject before collection; no inferred directory target. |
+| Authorized AD ID with domain | Forwards the explicit domain only to the password-policy module. |
+| Explicit FS selection without `-Path`, or path supplied for unrelated selection | Reject before collection. |
+| FS-002 with explicit path and `-MaxChildren 1` | Forwards the requested bound; child enumeration remains non-recursive. |
+| `-MaxChildren` outside 1–500, or supplied without FS-002 | Reject; do not silently broaden scope. |
+| Selected script missing | Preflight error, no collection. |
+| A module throws after returning some evidence | Previously emitted rows preserved; module error reported; subsequent selected modules continue. |
+| Stub returns zero default results or omits explicit ID | Error reported; no synthetic success or automatic retry. |
+| Stub emits unexpected/duplicate ID or arbitrary success output | Reject the invalid output, report module error; continue with next module. |
+| Start from a different working directory | Scripts resolve relative to collector, not working directory. |
+| 32-bit process on 64-bit Windows / non-Windows host | Reject before collection. |
+| Add a default ID to an existing stub's ValidateSet and implementation | Collector includes it without a separate ID-list edit. |
 
-Manual-only checks are never automated by the collector. No blanket opt-in option is provided. Filesystem validation remains in the domain script: use a known stable path on a fixed local drive, not a network share, reparse point, alias or actively changing directory tree. Path checks are not a security boundary against concurrent changes.
+For this consolidation snapshot, static inventory contains 119 documented checks, 86 automated checks, 61 defaults (59 without a filesystem path) and 25 opt-ins. These are baseline counts, not fixed limits. Recalculate expected IDs from the current module maps whenever checks are added. Compare actual IDs, not just totals; failures that return structured error results still count as attempted checks. Missing default results may not always be detected by the orchestrator itself.
 
-The collector validates selected modules, IDs and required scope parameters before execution. If a selected module is missing or an ID is unknown/manual-only, it stops before collection. Module execution errors and missing explicitly requested results are reported on the error stream; the collector continues with other selected modules. Default selection remains the responsibility of each module; the collector detects zero results, not every possible omission in a default run. Review returned IDs, errors and warnings; a partial run is not a complete assessment.
-
-## Evidence and collection status
-
-Automated checks emit one PowerShell object per attempted check, normally with these fields:
-
-| Field | Meaning |
-| --- | --- |
-| `CheckId`, `Title` | Stable check identity and description |
-| `CollectionStatus` | Evidence collection result |
-| `CollectedAtUtc`, `Host`, `PowerShellVersion` | Execution context |
-| `EvidenceCount`, `Evidence` | Number of evidence rows and nested evidence |
-| `Diagnostic` | Collection limitations or errors, if available |
-
-Some checks include additional fields (e.g. `DirectoryDomain` for password policy). Evidence schemas are check-specific; the collector preserves them unchanged.
-
-| Status | Meaning |
-| --- | --- |
-| `collected` | Collection completed; not a security pass or proof of exhaustive visibility. |
-| `partial` | Incomplete or partially available evidence. |
-| `not_applicable` | Check does not apply to the target or specified scope. |
-| `not_supported` | Required platform capability or interface is unavailable. |
-| `access_denied` | Required access was denied. |
-| `not_run` | Reserved for intentionally unexecuted checks; omitted checks are normally not emitted. |
-| `error` | Collection failed or the failure could not be classified reliably. |
-
-Missing registry values, empty lists and access limitations must not be interpreted as disabled controls or proof of absence. Distinguish intended policy, effective configuration and observed runtime state. Read check-specific notes.
-
-### Review and export
+Example smoke test (authorized lab only):
 
 ```powershell
 $collectionErrors = @()
-$results = @(.\Windows\collect-all.ps1 -ErrorVariable +collectionErrors)
+$results = @(.\Windows\collect-all.ps1 -CheckId WIN-SYS-001,WIN-AUTH-004 `
+    -ErrorVariable +collectionErrors)
+$expected = 'WIN-AUTH-004','WIN-SYS-001'
+if (@(Compare-Object ($expected | Sort-Object) ($results.CheckId | Sort-Object)).Count -or $collectionErrors.Count) {
+    throw 'Unexpected selection or orchestration errors.'
+}
 $results | Select-Object CheckId, CollectionStatus, EvidenceCount, Diagnostic
-$results | Group-Object CollectionStatus | Select-Object Name, Count
-$collectionErrors
 ```
 
-Inspect warnings as well, including skipped filesystem collection and temporary-file cleanup failures. Do not merge error/warning streams into the structured evidence.
+This tests selection, not the security or correctness of the returned evidence. Review all individual statuses, diagnostics and warnings.
 
-If authorized to persist evidence, write the original objects (not formatted tables) to an existing protected directory outside the repository. Example:
+## 4. Domain validation scenarios
 
-```powershell
-$evidenceDir = 'C:\AssessmentEvidence' # existing access-controlled directory
-$file = Join-Path $evidenceDir ('windows-' + [guid]::NewGuid().ToString('N') + '.json')
-ConvertTo-Json -InputObject $results -Depth 20 |
-    Set-Content -LiteralPath $file -Encoding UTF8
-```
+| Domain | Representative runtime tests |
+| --- | --- |
+| Password Policy | Compare local and merged exports with independently inspected policy. Test absent fields, non-elevated execution, secedit failure and cleanup. For explicit AD checks, compare default policy and visible fine-grained policies against directory administration tools. |
+| Account Management | Verify built-in administrator and guest accounts by RID on renamed/non-English systems; test disabled accounts and domain-controller exclusion. |
+| Privilege Management | Compare direct local administrators membership; test unresolved identities and opt-in user-rights exports including explicitly empty assignments. Verify cleanup. |
+| Authentication | Compare named registry values, including absent versus zero. Confirm configured versus running Credential Guard with independent system information. Test unavailable providers and restricted permissions. |
+| Network Security | Compare RDP/SMB settings and active firewall profiles/rules with native management interfaces; verify IPv4/IPv6 endpoints and share ACLs. Confirm opt-in connection/share data is excluded by default. No active probes. |
+| Logging & Auditing | Compare audit policy and native localized CSV, event log settings, PowerShell policy scopes and forwarding settings. Test denied event channels and absent Sysmon. Do not collect event payloads/transcripts. |
+| Security Protection | Compare Defender status versus preferences, passive mode, unavailable providers, ASR ID/action pairing and local MDE status. Verify exclusions are opt-in and hidden exclusions are not interpreted as absent. Compare application-control enforcement separately from policy inventory. |
+| Encryption | Verify BitLocker volume/protection state, encryption method and protector types, including suspended protection. Confirm no recovery material. Compare TPM/Secure Boot, Schannel absent versus configured values and cipher list; test unsupported firmware/provider and certificate metadata. |
+| Services & Features | Compare service inventory, startup mode and optional feature state. Inspect task principal, run level and autorun names only when selected. Confirm no automated action arguments or full command lines are returned. |
+| Patch Management | Compare CBS hotfix inventory and local update policy, update source selection and restart indicators. Verify no active update scan/download or policy change. |
+| File System Security | Use a known test directory, file, denied ACL, junction/reparse point, network path and more children than the cap. Compare owner/group/DACL SDDL and inheritance. Verify path restrictions, partial status on truncation and no file-content access or recursion. |
+| System Information | Compare OS/build, domain role, uptime, runtime/architecture, registry software views, process inventory and inactivity policies. Test unavailable devices and missing policies; verify `Win32_Product` is not used. |
 
-Verify the exported structure and record the repository revision, target, selected scope, relevant errors and execution context with the evidence. The collector does not automatically write reports. Output may contain identities, internal paths, system names, network metadata, security settings and other sensitive information. Never commit raw evidence or share it unredacted. Opt-in selection does not imply that data is safe to disclose.
+For each domain, test a representative default and opt-in check where applicable. Exercise negative paths (unsupported provider, insufficient privileges, missing registry data or interrupted collection). Validate manual procedures independently where relevant. Check the domain notes for additional limitations.
 
-## Maintenance
+## 5. Evidence and operational impact
 
-Documentation first, automation optional. Add checks in the relevant domain document using the [lightweight template](../docs/CHECK_TEMPLATE.md) and the [design principles](../docs/DESIGN_PRINCIPLES.md). Use a new, stable ID; do not reuse retired IDs. A manual-only addition requires no script or index change. When automating a check, extend the corresponding domain script's `CheckId` ValidateSet and check map, specify its mode and preserve the result contract. New checks in an existing module do not require a collector edit. Register a new domain explicitly in the collector's allowlist and update the domain index. Revalidate changed behavior and document the test environment in [VALIDATION.md](VALIDATION.md).
+- Compare actual collected values with independent known lab configuration; distinguish configured, effective and observed state.
+- Confirm result IDs, timestamp, host, PowerShell version, diagnostic and evidence count; verify nested evidence survives JSON serialization at the chosen depth. Inspect all statuses and record module-level errors separately.
+- Verify collection creates no intended security configuration changes, automatic uploads, credential material exports or unexpected network requests. Account for explicitly authorized AD queries, identity resolution, native management effects and documented temporary secedit files.
+- Record significant resource usage or warnings; do not equate no target changes with zero operational impact.
+- Protect evidence outside the repository. Use synthetic or redacted fixtures for shared tests. Inspect and remove any residual sensitive temporary files in accordance with the lab procedure.
 
-See the repository [MIT license](../LICENSE) for license and warranty terms. Use at your own risk, subject to applicable law.
+## 6. Record results
+
+Use a compact record per test or tested group of checks. Update this document with relevant compatibility observations or link a sanitized test report. Keep raw evidence separate.
+
+| Field | Value |
+| --- | --- |
+| Test date / tester | |
+| Repository revision | |
+| OS edition, build, role | |
+| PowerShell edition, version, architecture | |
+| Relevant privileges / provider versions | |
+| Selected checks and scope | |
+| Expected vs observed behavior | |
+| Result / limitations / follow-up | Pending / Pass / Fail / Blocked |
+
+Use validation labels from the design principles: `draft`, `static_reviewed`, `tested` (with environment/date) or `deprecated`. Do not promote all Windows checks to tested based on a single successful collector run. Treat a passing test as evidence of the tested behavior, not a security assessment verdict.
