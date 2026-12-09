@@ -8,7 +8,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/backup-and-recovery.md.
 
--- MSSQL-BAK-001 | Database Recovery Models
+-- MSSQL-BAK-001 | Database Recovery Models | Scope: Instance
 SELECT
     'MSSQL-BAK-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -22,7 +22,7 @@ SELECT
 FROM sys.databases
 ORDER BY database_id;
 
--- MSSQL-BAK-002 | Latest Recorded Full, Differential & Log Backups
+-- MSSQL-BAK-002 | Latest Recorded Full, Differential & Log Backups | Scope: Instance
 SELECT
     'MSSQL-BAK-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -41,7 +41,7 @@ WHERE d.database_id <> 2
 GROUP BY d.name, d.recovery_model_desc
 ORDER BY d.name;
 
--- MSSQL-BAK-003 | Recent Backup Encryption & Checksum Summary
+-- MSSQL-BAK-003 | Recent Backup Encryption & Checksum Summary | Scope: Instance
 SELECT
     'MSSQL-BAK-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -56,7 +56,7 @@ WHERE backup_finish_date >= DATEADD(day, -30, GETDATE())
 GROUP BY type, key_algorithm, encryptor_type, has_backup_checksums, is_damaged
 ORDER BY type, key_algorithm, encryptor_type, has_backup_checksums, is_damaged;
 
--- MSSQL-BAK-004 | Server Backup Configuration Defaults
+-- MSSQL-BAK-004 | Server Backup Configuration Defaults | Scope: Instance
 SELECT
     'MSSQL-BAK-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
