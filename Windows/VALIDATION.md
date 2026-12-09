@@ -1,6 +1,6 @@
 # Windows Validation
 
-**Status: Draft.** The twelve domain modules and platform collector have not been executed in a Windows lab. Check IDs, modes, script interfaces and result fields were inspected statically for this consolidation. Native PowerShell parser validation and runtime tests remain pending. A successful parse does not establish correctness or compatibility.
+**Status: Draft.** The twelve domain modules and platform collector have not been executed in a Windows lab. Check IDs, modes, script interfaces and result fields were inspected statically for this consolidation. The repository maintainer reported that all 13 Windows PowerShell files passed native syntax validation on 9 December 2026; the exact parser version and lab environment were not recorded here. Runtime tests remain pending. A successful parse does not establish correctness or compatibility.
 
 This is a living validation plan, not a per-check certification matrix. Test modified or newly introduced behavior and record relevant exceptions. Documentation-only additions may be verified independently.
 
