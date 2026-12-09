@@ -9,7 +9,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/privilege-management.md.
 
--- MSSQL-PRV-001 | Server Role Inventory
+-- MSSQL-PRV-001 | Server Role Inventory | Scope: Instance
 SELECT
     'MSSQL-PRV-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -26,7 +26,7 @@ LEFT JOIN sys.server_principals AS o
 WHERE r.type = 'R'
 ORDER BY r.name;
 
--- MSSQL-PRV-002 | Server Role Memberships
+-- MSSQL-PRV-002 | Server Role Memberships | Scope: Instance
 SELECT
     'MSSQL-PRV-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -44,7 +44,7 @@ LEFT JOIN sys.server_principals AS p
     ON m.member_principal_id = p.principal_id
 ORDER BY r.name, p.name;
 
--- MSSQL-PRV-004 | Explicit Server Permissions
+-- MSSQL-PRV-004 | Explicit Server Permissions | Scope: Instance
 SELECT
     'MSSQL-PRV-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -73,7 +73,7 @@ LEFT JOIN sys.endpoints AS e
     ON p.class = 105 AND p.major_id = e.endpoint_id
 ORDER BY g.name, p.class, p.major_id, p.permission_name;
 
--- MSSQL-PRV-006 | Current Effective Server Permissions
+-- MSSQL-PRV-006 | Current Effective Server Permissions | Scope: Instance
 SELECT
     'MSSQL-PRV-006' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
