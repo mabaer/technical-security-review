@@ -8,7 +8,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/network-security.md.
 
--- MSSQL-NET-001 | Current Connection Encryption
+-- MSSQL-NET-001 | Current Connection Encryption | Scope: Instance
 SELECT
     'MSSQL-NET-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -21,7 +21,7 @@ FROM sys.dm_exec_connections
 WHERE session_id = @@SPID
 ORDER BY net_transport;
 
--- MSSQL-NET-002 | Observed TCP Connection Encryption
+-- MSSQL-NET-002 | Observed TCP Connection Encryption | Scope: Instance
 SELECT
     'MSSQL-NET-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -32,7 +32,7 @@ WHERE net_transport = N'TCP'
 GROUP BY encrypt_option
 ORDER BY encrypt_option;
 
--- MSSQL-NET-003 | SQL Server Endpoint Inventory
+-- MSSQL-NET-003 | SQL Server Endpoint Inventory | Scope: Instance
 SELECT
     'MSSQL-NET-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -50,7 +50,7 @@ FROM sys.endpoints AS e
 LEFT JOIN sys.tcp_endpoints AS t ON e.endpoint_id = t.endpoint_id
 ORDER BY e.endpoint_id;
 
--- MSSQL-NET-004 | TCP Listener Runtime Status
+-- MSSQL-NET-004 | TCP Listener Runtime Status | Scope: Instance
 SELECT
     'MSSQL-NET-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -64,7 +64,7 @@ SELECT
 FROM sys.dm_tcp_listener_states
 ORDER BY listener_id;
 
--- MSSQL-NET-005 | Database Mirroring & HADR Endpoint Security
+-- MSSQL-NET-005 | Database Mirroring & HADR Endpoint Security | Scope: Instance
 SELECT
     'MSSQL-NET-005' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
