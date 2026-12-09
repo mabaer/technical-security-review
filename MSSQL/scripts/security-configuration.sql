@@ -9,7 +9,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/security-configuration.md.
 
--- MSSQL-CFG-001 | Server Configuration Options
+-- MSSQL-CFG-001 | Server Configuration Options | Scope: Instance
 SELECT
     'MSSQL-CFG-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -22,7 +22,7 @@ SELECT
 FROM sys.configurations
 ORDER BY name;
 
--- MSSQL-CFG-002 | Database Trust & Ownership Chaining
+-- MSSQL-CFG-002 | Database Trust & Ownership Chaining | Scope: Instance
 SELECT
     'MSSQL-CFG-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -34,7 +34,7 @@ SELECT
 FROM sys.databases
 ORDER BY database_id;
 
--- MSSQL-CFG-003 | Database Access & Integrity Settings
+-- MSSQL-CFG-003 | Database Access & Integrity Settings | Scope: Database
 SELECT
     'MSSQL-CFG-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -47,7 +47,7 @@ SELECT
 FROM sys.databases
 WHERE database_id = DB_ID();
 
--- MSSQL-CFG-004 | Database-Scoped Configuration
+-- MSSQL-CFG-004 | Database-Scoped Configuration | Scope: Database
 SELECT
     'MSSQL-CFG-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
