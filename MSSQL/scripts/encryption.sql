@@ -8,7 +8,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/encryption.md.
 
--- MSSQL-ENC-001 | Database Encryption Status
+-- MSSQL-ENC-001 | Database Encryption Status | Scope: Instance
 SELECT
     'MSSQL-ENC-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -19,7 +19,7 @@ SELECT
 FROM sys.databases
 ORDER BY database_id;
 
--- MSSQL-ENC-002 | TDE Encryption State & Algorithms
+-- MSSQL-ENC-002 | TDE Encryption State & Algorithms | Scope: Instance
 SELECT
     'MSSQL-ENC-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -44,7 +44,7 @@ SELECT
 FROM sys.dm_database_encryption_keys
 ORDER BY database_id;
 
--- MSSQL-ENC-003 | Database Certificate Metadata
+-- MSSQL-ENC-003 | Database Certificate Metadata | Scope: Database
 SELECT
     'MSSQL-ENC-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -63,7 +63,7 @@ SELECT
 FROM sys.certificates
 ORDER BY name;
 
--- MSSQL-ENC-004 | Symmetric Key Metadata
+-- MSSQL-ENC-004 | Symmetric Key Metadata | Scope: Database
 SELECT
     'MSSQL-ENC-004' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -79,7 +79,7 @@ SELECT
 FROM sys.symmetric_keys
 ORDER BY name;
 
--- MSSQL-ENC-005 | Asymmetric Key Metadata
+-- MSSQL-ENC-005 | Asymmetric Key Metadata | Scope: Database
 SELECT
     'MSSQL-ENC-005' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -93,7 +93,7 @@ SELECT
 FROM sys.asymmetric_keys
 ORDER BY name;
 
--- MSSQL-ENC-006 | Always Encrypted Column Configuration
+-- MSSQL-ENC-006 | Always Encrypted Column Configuration | Scope: Database
 SELECT
     'MSSQL-ENC-006' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -111,7 +111,7 @@ JOIN sys.schemas AS s ON t.schema_id = s.schema_id
 WHERE c.encryption_type IS NOT NULL
 ORDER BY s.name, t.name, c.column_id;
 
--- MSSQL-ENC-007 | Column Master Key Metadata
+-- MSSQL-ENC-007 | Column Master Key Metadata | Scope: Database
 SELECT
     'MSSQL-ENC-007' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -124,7 +124,7 @@ SELECT
 FROM sys.column_master_keys
 ORDER BY name;
 
--- MSSQL-ENC-008 | Column Encryption Key Metadata
+-- MSSQL-ENC-008 | Column Encryption Key Metadata | Scope: Database
 SELECT
     'MSSQL-ENC-008' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
