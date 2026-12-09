@@ -9,7 +9,7 @@
 -- Empty results / NULL values do not prove absence or security. No automatic verdicts.
 -- Manual-only checks are documented in ../checks/account-management.md.
 
--- MSSQL-ACC-001 | Server Login Inventory
+-- MSSQL-ACC-001 | Server Login Inventory | Scope: Instance
 SELECT
     'MSSQL-ACC-001' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -26,7 +26,7 @@ FROM sys.server_principals
 WHERE type IN ('S', 'U', 'G', 'C', 'K', 'E', 'X')
 ORDER BY name;
 
--- MSSQL-ACC-002 | Built-in sa Account
+-- MSSQL-ACC-002 | Built-in sa Account | Scope: Instance
 SELECT
     'MSSQL-ACC-002' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -41,7 +41,7 @@ SELECT
 FROM sys.server_principals
 WHERE sid = 0x01 AND type = 'S';
 
--- MSSQL-ACC-003 | Database Principal Inventory
+-- MSSQL-ACC-003 | Database Principal Inventory | Scope: Database
 SELECT
     'MSSQL-ACC-003' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -58,7 +58,7 @@ FROM sys.database_principals
 WHERE type <> 'R'
 ORDER BY name;
 
--- MSSQL-ACC-006 | Guest Account CONNECT Permission
+-- MSSQL-ACC-006 | Guest Account CONNECT Permission | Scope: Database
 SELECT
     'MSSQL-ACC-006' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
@@ -75,7 +75,7 @@ LEFT JOIN sys.database_permissions AS p
     AND p.permission_name = 'CONNECT'
 WHERE g.name = N'guest';
 
--- MSSQL-ACC-007 | Database Ownership
+-- MSSQL-ACC-007 | Database Ownership | Scope: Instance
 SELECT
     'MSSQL-ACC-007' AS CheckId,
     SYSUTCDATETIME() AS CollectedAtUtc,
