@@ -89,11 +89,11 @@ SELECT
     DEFAULT_CHARACTER_SET_NAME AS DefaultCharacterSet,
     DEFAULT_COLLATION_NAME AS DefaultCollation
 FROM information_schema.SCHEMATA
-WHERE SCHEMA_NAME = DATABASE()
+WHERE CAST(SCHEMA_NAME AS BINARY) = CAST(DATABASE() AS BINARY)
 ORDER BY SCHEMA_NAME;
 ```
 
-**Notes:** Database scope. Select the approved database in the client before execution. If no database is selected or visible, the result may be empty; treat that as missing evidence, not a secure result. No USE statement is executed.
+**Notes:** Database scope. Select the approved database in the client before execution. If no database is selected or visible, the result may be empty; treat that as missing evidence, not a secure result. Exact binary name matching avoids case-insensitive matches to other schemas; name normalization can cause missing evidence. No USE statement is executed.
 
 **References:** [MySQL SCHEMATA](https://dev.mysql.com/doc/refman/8.4/en/information-schema-schemata-table.html), [MariaDB SCHEMATA](https://mariadb.com/docs/server/reference/system-tables/information-schema/information-schema-tables/information-schema-schemata-table)
 
