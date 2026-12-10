@@ -18,7 +18,7 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | Microsoft SQL Server | Implemented (syntax and runtime validation pending) | [MSSQL](MSSQL/) |
 | Linux | Implemented (Bash syntax and initial Debian container tests passed; broader validation pending) | [Linux](Linux/) |
 | Other Unix platforms | Planned | — |
-| MySQL / MariaDB | Planned | — |
+| MySQL / MariaDB | Implemented (static review; native syntax and runtime validation pending) | [MySQL](MySQL/) |
 | PostgreSQL | Planned | — |
 | SAP (e.g. AS ABAP and HANA) | Planned | — |
 | Identity & Cloud Security | Planned | — |
@@ -67,6 +67,8 @@ There is no universal entry point or shared runtime. Execution requirements depe
 - **Windows:** [Windows README](Windows/README.md) — individual PowerShell checks, domain scripts and `Windows/collect-all.ps1`.
 - **SQL Server:** [MSSQL README](MSSQL/README.md) — standalone T-SQL, domain scripts, `MSSQL/collect-all.sql` and an optional PowerShell wrapper. Select the authorized instance and database scope explicitly.
 - **Linux:** [Linux README](Linux/README.md) — standalone commands, Bash domain scripts and `Linux/collect-all.sh`. Opt-in checks require explicit check-ID selection.
+
+- **MySQL / MariaDB:** [MySQL README](MySQL/README.md) — shared and engine-specific SQL, two native collectors and an optional PowerShell wrapper. Select the authorized engine and scope explicitly.
 
 Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
