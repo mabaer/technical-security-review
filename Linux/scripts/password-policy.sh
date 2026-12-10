@@ -86,6 +86,7 @@ titles[LIN-PWD-005]='Password Hash Algorithm Defaults'
 functions[LIN-PWD-005]=hash_defaults
 
 selected=()
+selected_count=0
 while (( $# )); do
     case $1 in
         --check-id)
@@ -96,20 +97,20 @@ while (( $# )); do
             for known in "${ids[@]}"; do [[ $known == "$id" ]] && found=1; done
             if (( ! found )); then printf 'Unknown or manual-only check: %s\n' "$id" >&2; exit 2; fi
             duplicate=0
-            for known in "${selected[@]}"; do [[ $known == "$id" ]] && duplicate=1; done
-            if (( ! duplicate )); then selected+=("$id"); fi
+            for known in ${selected[@]+"${selected[@]}"}; do [[ $known == "$id" ]] && duplicate=1; done
+            if (( ! duplicate )); then selected+=("$id"); ((selected_count+=1)); fi
             shift 2 ;;
         --list-checks)
-            if (( $# != 1 || ${#selected[@]} != 0 )); then usage >&2; exit 2; fi
+            if (( $# != 1 || selected_count != 0 )); then usage >&2; exit 2; fi
             for id in "${ids[@]}"; do printf '%s\t%s\tDefault\n' "$id" "${titles[$id]}"; done
             exit 0 ;;
         --help)
-            if (( $# != 1 || ${#selected[@]} != 0 )); then usage >&2; exit 2; fi
+            if (( $# != 1 || selected_count != 0 )); then usage >&2; exit 2; fi
             usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
     esac
 done
-if (( ${#selected[@]} == 0 )); then selected=("${ids[@]}"); fi
+if (( selected_count == 0 )); then selected=("${ids[@]}"); fi
 if [[ $(uname -s) != Linux ]]; then printf 'Linux is required.\n' >&2; exit 2; fi
 failed=0
 for id in "${selected[@]}"; do
