@@ -52,7 +52,7 @@ SELECT
     DEFAULT_CHARACTER_SET_NAME AS DefaultCharacterSet,
     DEFAULT_COLLATION_NAME AS DefaultCollation
 FROM information_schema.SCHEMATA
-WHERE SCHEMA_NAME = DATABASE()
+WHERE CAST(SCHEMA_NAME AS BINARY) = CAST(DATABASE() AS BINARY)
 ORDER BY SCHEMA_NAME;
 
 -- MYSQL-SYS-006 | Storage Engine Inventory | Scope: Instance | Engine: Shared
