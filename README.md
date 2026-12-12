@@ -21,9 +21,11 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | MySQL / MariaDB | Implemented (static review; native syntax and runtime validation pending) | [MySQL](MySQL/) |
 | PostgreSQL | Implemented (static review; native syntax and runtime validation pending) | [PostgreSQL](PostgreSQL/) |
 | SAP AS ABAP | Implemented (manual-only; static review, live validation pending) | [SAP AS ABAP](SAP/ABAP/) |
-| SAP HANA | Planned | — |
+| SAP HANA | Implemented (static review and offline collector tests; native validation pending) | [SAP HANA](SAP/HANA/) |
 | Identity & Cloud Security | Planned | — |
 | SIEM Security Review & Operational Queries | Planned | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
+
+The seven implemented platform collections contain 832 documented checks (442 automated, including opt-in, and 390 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
@@ -74,6 +76,8 @@ There is no universal entry point or shared runtime. Execution requirements depe
 - **PostgreSQL:** [PostgreSQL README](PostgreSQL/README.md) — standalone SQL, domain scripts, a generated psql collector and an optional PowerShell wrapper. Select the authorized database and scope explicitly.
 
 - **SAP AS ABAP:** [SAP AS ABAP README](SAP/ABAP/README.md) — manual display procedures and existing owner evidence; no automated collector. Select the authorized system, client, instance and other evidence scopes explicitly.
+
+- **SAP HANA:** [SAP HANA README](SAP/HANA/README.md) — standalone SQL, domain scripts and optional `SAP/HANA/collect-all.py` using the SAP HANA Python client. Select one authorized database; opt-in checks require explicit check-ID and scope approval.
 
 Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
