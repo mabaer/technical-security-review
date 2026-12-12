@@ -20,7 +20,8 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | Other Unix platforms | Planned | — |
 | MySQL / MariaDB | Implemented (static review; native syntax and runtime validation pending) | [MySQL](MySQL/) |
 | PostgreSQL | Implemented (static review; native syntax and runtime validation pending) | [PostgreSQL](PostgreSQL/) |
-| SAP (e.g. AS ABAP and HANA) | Planned | — |
+| SAP AS ABAP | Implemented (manual-only; static review, live validation pending) | [SAP AS ABAP](SAP/ABAP/) |
+| SAP HANA | Planned | — |
 | Identity & Cloud Security | Planned | — |
 | SIEM Security Review & Operational Queries | Planned | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
 
@@ -62,7 +63,7 @@ cd technical-security-review
 
 There is no universal entry point or shared runtime. Execution requirements depend on the platform and the selected script.
 
-### Platform collectors
+### Platform collection overview
 
 - **Windows:** [Windows README](Windows/README.md) — individual PowerShell checks, domain scripts and `Windows/collect-all.ps1`.
 - **SQL Server:** [MSSQL README](MSSQL/README.md) — standalone T-SQL, domain scripts, `MSSQL/collect-all.sql` and an optional PowerShell wrapper. Select the authorized instance and database scope explicitly.
@@ -71,6 +72,8 @@ There is no universal entry point or shared runtime. Execution requirements depe
 - **MySQL / MariaDB:** [MySQL README](MySQL/README.md) — shared and engine-specific SQL, two native collectors and an optional PowerShell wrapper. Select the authorized engine and scope explicitly.
 
 - **PostgreSQL:** [PostgreSQL README](PostgreSQL/README.md) — standalone SQL, domain scripts, a generated psql collector and an optional PowerShell wrapper. Select the authorized database and scope explicitly.
+
+- **SAP AS ABAP:** [SAP AS ABAP README](SAP/ABAP/README.md) — manual display procedures and existing owner evidence; no automated collector. Select the authorized system, client, instance and other evidence scopes explicitly.
 
 Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
