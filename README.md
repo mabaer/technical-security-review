@@ -23,11 +23,11 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | SAP AS ABAP | Implemented (manual-only; static review, live validation pending) | [SAP AS ABAP](SAP/ABAP/) |
 | SAP HANA | Implemented (static review and offline collector tests; native validation pending) | [SAP HANA](SAP/HANA/) |
 | Active Directory | Implemented (static review; native PowerShell and AD runtime validation pending) | [Active Directory](Identity/Active-Directory/) |
-| Microsoft Entra ID | Planned | — |
+| Microsoft Entra ID | Implemented (static review; native PowerShell and Graph runtime validation pending) | [Microsoft Entra ID](Identity/Microsoft-Entra-ID/) |
 | Microsoft 365 / Azure / AWS | Planned | — |
 | SIEM Security Review & Operational Queries | Planned | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
 
-The eight implemented platform collections contain 955 documented checks (485 automated, including opt-in, and 470 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage.
+The nine implemented platform collections contain 1,053 documented checks (515 automated, including opt-in, and 538 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
@@ -82,6 +82,8 @@ There is no universal entry point or shared runtime. Execution requirements depe
 - **SAP HANA:** [SAP HANA README](SAP/HANA/README.md) — standalone SQL, domain scripts and optional `SAP/HANA/collect-all.py` using the SAP HANA Python client. Select one authorized database; opt-in checks require explicit check-ID and scope approval.
 
 - **Active Directory:** [Active Directory README](Identity/Active-Directory/README.md) — native RSAT PowerShell domain scripts and optional `Identity/Active-Directory/collect-all.ps1`. Select one approved DC and expected domain; forest checks require explicit IDs and separate approval.
+
+- **Microsoft Entra ID:** [Microsoft Entra ID README](Identity/Microsoft-Entra-ID/README.md) — Microsoft Graph v1.0 domain scripts and optional `Identity/Microsoft-Entra-ID/collect-all.ps1`. Use an existing authorized process-scoped session and one expected tenant GUID; opt-in checks require explicit IDs.
 
 Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
