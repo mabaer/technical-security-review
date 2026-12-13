@@ -48,7 +48,8 @@ function Get-TsrM365Configuration {
     $session = Assert-TsrM365Context
     if ($Name -notin @('Get-AcceptedDomain','Get-OrganizationConfig','Get-TransportConfig','Get-RemoteDomain',
         'Get-HostedOutboundSpamFilterPolicy','Get-HostedContentFilterPolicy','Get-MalwareFilterPolicy',
-        'Get-AntiPhishPolicy','Get-SafeLinksPolicy','Get-SafeAttachmentPolicy','Get-DkimSigningConfig')) {
+        'Get-AntiPhishPolicy','Get-SafeLinksPolicy','Get-SafeAttachmentPolicy','Get-DkimSigningConfig',
+        'Get-ManagementRole','Get-RoleAssignmentPolicy')) {
         throw 'Unsupported Exchange configuration command.'
     }
     $commands = @(Get-Command -Name $Name -ListImported -All -ErrorAction Stop)
