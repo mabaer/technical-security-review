@@ -38,14 +38,24 @@ function Invoke-TsrAdModule {
     if ((Get-Location).Provider.Name -ne 'FileSystem') {
         throw 'Run from a FileSystem location, not an AD provider drive.'
     }
-    Import-Module ActiveDirectory -ErrorAction Stop
+    # Prevent implicit AD: drive initialization against the caller's default domain.
+    # Process-local setting only; restore even if module import fails.
+    $previousDriveSetting = [Environment]::GetEnvironmentVariable('ADPS_LoadDefaultDrive', 'Process')
+    try {
+        [Environment]::SetEnvironmentVariable('ADPS_LoadDefaultDrive', '0', 'Process')
+        Import-Module ActiveDirectory -ErrorAction Stop
+    } finally {
+        [Environment]::SetEnvironmentVariable('ADPS_LoadDefaultDrive', $previousDriveSetting, 'Process')
+    }
     $ad = @{ Server = $Server; AuthType = 'Negotiate'; ErrorAction = 'Stop' }
     $expectedDn = (($ExpectedDomain -split '\.') | ForEach-Object { "DC=$_" }) -join ','
     # First management request is an identity check only; no fallback or discovery.
     $root = ActiveDirectory\Get-ADRootDSE @ad
     if ([string]$root.dnsHostName -ine $Server -or
         [string]$root.defaultNamingContext -ine $expectedDn -or
-        -not $root.dsServiceName -or -not $root.configurationNamingContext) {
+        -not $root.dsServiceName -or -not $root.configurationNamingContext -or
+        -not $root.schemaNamingContext -or
+        -not (@($root.supportedCapabilities) -match '^1\.2\.840\.113556\.1\.4\.800(?:$|\s)')) {
         throw 'Directory identity verification failed. No domain checks executed.'
     }
     foreach ($id in $selected) {
