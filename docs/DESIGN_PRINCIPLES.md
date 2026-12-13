@@ -44,6 +44,10 @@ Domains are navigation categories, not mandatory coverage or a risk taxonomy. Us
 | GPO | Group Policy |
 | APP | Applications and workload identities |
 | GOV | Identity governance |
+| EXO | Exchange Online |
+| SPO | SharePoint Online |
+| ODB | OneDrive for Business |
+| TMS | Microsoft Teams |
 
 Future AI-specific extensions may include INP (input and prompt security), OUT (output handling), MEM (context and memory), AGY (agency and action boundaries) and MOD (model security). These are reserved proposals, not implemented checks.
 
