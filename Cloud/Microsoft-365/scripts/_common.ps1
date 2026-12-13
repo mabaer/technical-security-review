@@ -49,7 +49,7 @@ function Get-TsrM365Configuration {
     if ($Name -notin @('Get-AcceptedDomain','Get-OrganizationConfig','Get-TransportConfig','Get-RemoteDomain',
         'Get-HostedOutboundSpamFilterPolicy','Get-HostedContentFilterPolicy','Get-MalwareFilterPolicy',
         'Get-AntiPhishPolicy','Get-SafeLinksPolicy','Get-SafeAttachmentPolicy','Get-DkimSigningConfig',
-        'Get-ManagementRole','Get-RoleAssignmentPolicy')) {
+        'Get-ManagementRole','Get-RoleAssignmentPolicy','Get-AdminAuditLogConfig')) {
         throw 'Unsupported Exchange configuration command.'
     }
     $commands = @(Get-Command -Name $Name -ListImported -All -ErrorAction Stop)
@@ -80,7 +80,7 @@ function Get-TsrM365Configuration {
         throw 'Service warning or inventory limit reached; completeness unconfirmed.'
     }
     $null = Assert-TsrM365Context
-    if ($Name -in @('Get-OrganizationConfig','Get-TransportConfig') -and $rows.Count -ne 1) {
+    if ($Name -in @('Get-OrganizationConfig','Get-TransportConfig','Get-AdminAuditLogConfig') -and $rows.Count -ne 1) {
         throw 'Expected a singleton configuration object.'
     }
     foreach ($row in $rows) { $row }
