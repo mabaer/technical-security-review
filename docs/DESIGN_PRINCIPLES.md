@@ -42,6 +42,7 @@ Domains are navigation categories, not mandatory coverage or a risk taxonomy. Us
 | INT | Integration and trust boundaries |
 | RES | Resource limits and availability |
 | GPO | Group Policy |
+| APP | Applications and workload identities |
 
 Future AI-specific extensions may include INP (input and prompt security), OUT (output handling), MEM (context and memory), AGY (agency and action boundaries) and MOD (model security). These are reserved proposals, not implemented checks.
 
