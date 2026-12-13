@@ -22,10 +22,12 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | PostgreSQL | Implemented (static review; native syntax and runtime validation pending) | [PostgreSQL](PostgreSQL/) |
 | SAP AS ABAP | Implemented (manual-only; static review, live validation pending) | [SAP AS ABAP](SAP/ABAP/) |
 | SAP HANA | Implemented (static review and offline collector tests; native validation pending) | [SAP HANA](SAP/HANA/) |
-| Identity & Cloud Security | Planned | — |
+| Active Directory | Implemented (static review; native PowerShell and AD runtime validation pending) | [Active Directory](Identity/Active-Directory/) |
+| Microsoft Entra ID | Planned | — |
+| Microsoft 365 / Azure / AWS | Planned | — |
 | SIEM Security Review & Operational Queries | Planned | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
 
-The seven implemented platform collections contain 832 documented checks (442 automated, including opt-in, and 390 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers.
+The eight implemented platform collections contain 955 documented checks (485 automated, including opt-in, and 470 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
@@ -78,6 +80,8 @@ There is no universal entry point or shared runtime. Execution requirements depe
 - **SAP AS ABAP:** [SAP AS ABAP README](SAP/ABAP/README.md) — manual display procedures and existing owner evidence; no automated collector. Select the authorized system, client, instance and other evidence scopes explicitly.
 
 - **SAP HANA:** [SAP HANA README](SAP/HANA/README.md) — standalone SQL, domain scripts and optional `SAP/HANA/collect-all.py` using the SAP HANA Python client. Select one authorized database; opt-in checks require explicit check-ID and scope approval.
+
+- **Active Directory:** [Active Directory README](Identity/Active-Directory/README.md) — native RSAT PowerShell domain scripts and optional `Identity/Active-Directory/collect-all.ps1`. Select one approved DC and expected domain; forest checks require explicit IDs and separate approval.
 
 Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
