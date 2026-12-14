@@ -28,9 +28,9 @@ The primary focus of the Security Review collection is evidence collection, not 
 | Microsoft Azure | Implemented (static review; native PowerShell and Azure runtime validation pending) | [Azure](Cloud/Azure/) |
 | AWS | Implemented (static review and offline collector tests; native CLI and AWS runtime validation pending) | [AWS](Cloud/AWS/) |
 | Microsoft Sentinel | Implemented (static review; native PowerShell and Sentinel runtime validation pending) | [Microsoft Sentinel](SIEM/Microsoft-Sentinel/) |
-| Operational Query Collection | Foundation established; query content planned | [SIEM query collection](SIEM/README.md#operational-query-collection) |
+| Operational Query Collection | Sentinel package 1 implemented (static review; native validation pending) | [SIEM query collection](SIEM/README.md#operational-query-collection) |
 
-The thirteen implemented configuration review platform collections contain 1,542 documented checks (635 automated, including opt-in, and 907 manual-only). Operational queries are counted separately; no operational query files have been published yet. See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure, and the [SIEM collection overview](SIEM/README.md) for Sentinel and the operational query roadmap.
+The thirteen implemented configuration review platform collections contain 1,542 documented checks (635 automated, including opt-in, and 907 manual-only). Operational queries are counted separately; 20 Microsoft Sentinel operational queries are documented (18 templates, 2 ready-to-run; native execution pending). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure, and the [SIEM collection overview](SIEM/README.md) for Sentinel and the operational query roadmap.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
