@@ -1,6 +1,6 @@
 # Microsoft Defender XDR — Operational Query Validation
 
-Packages 1–2: 40 query IDs allocated and statically reviewed against public Microsoft Learn schemas. No native parsing or execution performed. This record is independent of configuration review validation.
+Packages 1–3: 50 query IDs allocated and statically reviewed against public Microsoft Learn schemas. No native parsing or execution performed. This record is independent of configuration review validation.
 
 | Query ID | Status | Static/schema review | Native execution | Environment/date | Limitations |
 | --- | --- | --- | --- | --- | --- |
@@ -24,7 +24,6 @@ Packages 1–2: 40 query IDs allocated and statically reviewed against public Mi
 | DEFENDERXDR-QRY-018 | `static_reviewed` | Documented DeviceLogonEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-019 | `static_reviewed` | Documented DeviceProcessEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-020 | `static_reviewed` | Documented DeviceRegistryEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
-
 | DEFENDERXDR-QRY-021 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-022 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-023 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
@@ -45,6 +44,16 @@ Packages 1–2: 40 query IDs allocated and statically reviewed against public Mi
 | DEFENDERXDR-QRY-038 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-039 | `static_reviewed` | Documented EmailEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-040 | `static_reviewed` | Documented DeviceProcessEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-041 | `static_reviewed` | Documented AlertInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-042 | `static_reviewed` | Documented AlertInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-043 | `static_reviewed` | Documented AlertInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-044 | `static_reviewed` | Documented DeviceProcessEvents, DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-045 | `static_reviewed` | Documented DeviceProcessEvents, IdentityLogonEvents, EmailEvents, CloudAppEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-046 | `static_reviewed` | Documented AlertInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-047 | `static_reviewed` | Documented AlertInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-048 | `static_reviewed` | Documented AlertInfo, AlertEvidence; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-049 | `static_reviewed` | Documented AlertInfo, AlertEvidence; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-050 | `static_reviewed` | Documented AlertInfo, AlertEvidence; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 
 Add one row per published query (including threat-pack queries for this platform). The query header must match its status here. Record evidence without tenant identifiers, real user/device inputs or raw results. Status definitions: [query authoring conventions](../../../docs/QUERY_TEMPLATE.md#validation-and-lifecycle).
 
@@ -56,7 +65,7 @@ Add one row per published query (including threat-pack queries for this platform
 4. Exercise positive/negative matches, unchanged/empty required inputs, invalid intervals, missing/denied telemetry, join behavior and limits as applicable. Record expected vs observed outcomes with synthetic values and protect evidence outside Git.
 5. Update header and validation entry together; do not claim tested from static review alone. Revisit after material query, schema or intelligence changes.
 
-No runtime environment was used for the foundation or Packages 1–2. The illustrative template is not a published query and is not included in query counts.
+No runtime environment was used for the foundation or Packages 1–3. The illustrative template is not a published query and is not included in query counts.
 
 ## Package 1 native test plan (pending)
 
@@ -85,3 +94,18 @@ Package 1 adds four recurring-query categories. README inventories and statistic
 | All | Start-inclusive/end-exclusive boundaries; reversed interval; unchanged/empty/whitespace-only required inputs where applicable; missing/denied telemetry; query scope, editor time range and result caps. Record expected vs observed outcomes and performance without customer data in Git. |
 
 Package 2 adds 20 recurring queries (021–040). Public native Advanced Hunting schemas were reviewed on 2026-12-14. No parser, fixture, live tenant or performance tests were run. Device snapshot and event activity are not authoritative heartbeat checks. Validate health observations against independent inventory and telemetry. README updates are deferred to release consolidation.
+
+## Package 3 native test plan (pending)
+
+| IDs | Representative positive and negative cases |
+| --- | --- |
+| 041, 043, 047 | Duplicate alert records, changed title/source/severity, tied latest timestamps, missing IDs and empty metadata; verify counts after deduplication and accessible Sentinel-origin records. |
+| 042 | Repeated technique IDs, multiple IDs per alert, subtechniques, lowercase IDs, missing/invalid tags, changed tags across records; verify syntactic extraction and distinct alert-technique counts against fixtures. |
+| 044 | Valid device with records in both tables, one empty table, both empty, unknown ID, unchanged/empty/whitespace input, exact case, merged ID, unavailable branch; invalid input must produce no rows. |
+| 045 | All tables populated, accessible empty tables, missing/denied table, different retention and service deployment; verify counts are not treated as coverage or connector state. |
+| 046 | Duplicate records on same and different UTC days, earliest record before start, partial days, empty days and timestamp boundaries; first observed is not creation. |
+| 048–049 | Repeated identifiers/roles, multiple devices or UPNs per alert, multiple roles, blank IDs, case variants for UPN, metadata/evidence outside interval, missing metadata and aliases; confirm association counts, not compromise. |
+| 050 | Alerts with zero, one or multiple matching evidence rows, orphan evidence, evidence outside interval, missing source and empty metadata; verify exact denominator, percentages and no inflation. |
+| All | Start-inclusive/end-exclusive boundaries; reversed interval; missing/denied telemetry; query scope, editor time range and result caps. Record expected vs observed outcomes and performance without customer data in Git. |
+
+Package 3 adds 10 recurring queries (041–050), completing the initial ten-category Defender XDR collection. Public schemas were reviewed on 2026-12-14. No native parser, fixture, live tenant or performance tests were run. Alert metrics describe visible records only; they are not incident lifecycle or detection effectiveness measurements. README and roadmap updates remain deferred to release consolidation. The pre-existing blank line separating validation rows 020 and 021 was removed to restore one Markdown table.
