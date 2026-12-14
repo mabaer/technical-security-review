@@ -7,17 +7,17 @@
 // Purpose: Find alerts whose mapped top-level account entity matches a full UPN.
 // Tables: SecurityAlert
 // Prerequisites: Authorized workspace log access; SecurityAlert records with populated top-level account entities using documented Name and UPNSuffix fields. Provider serialization varies.
-// Inputs: p_UserPrincipalName (string, required; Full UPN, e.g. analyst@example.invalid); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Inputs: p_UserPrincipalName (string, required; Full UPN with exactly one @ and no whitespace, e.g. analyst@example.invalid); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
 // Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
 // Output: One row per matching alert record; alert IDs may repeat.
-// Limitations: Matches Name + UPNSuffix and legacy full Name only; excludes unmapped, nested, object-ID-only and alias-only accounts; not all alerts for a person. Same UPN across tenants may be ambiguous. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Limitations: Matches Name + UPNSuffix and legacy full Name only; rejects malformed or short UPN input (shape check, not directory validation); invalid input returns no rows; excludes unmapped, nested, object-ID-only and alias-only accounts; not all alerts for a person. Same UPN across tenants may be ambiguous. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
 // Validation: static_reviewed
-// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/azure/sentinel/entities-reference; https://learn.microsoft.com/en-us/kusto/query/mv-apply-operator
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/azure/sentinel/entities-reference; https://learn.microsoft.com/en-us/kusto/query/mv-apply-operator; https://learn.microsoft.com/en-us/kusto/query/matches-regex-operator
 // Parameters
 let p_UserPrincipalName = "REPLACE_WITH_USER";
 let p_StartTime = ago(24h);
 let p_EndTime = now();
-let inputValid = isnotempty(trim(@"\s+", p_UserPrincipalName)) and p_UserPrincipalName != "REPLACE_WITH_USER";
+let inputValid = p_UserPrincipalName matches regex @"^[^@\s]+@[^@\s]+$" and p_UserPrincipalName != "REPLACE_WITH_USER";
 // Query
 SecurityAlert
 | where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
