@@ -46,3 +46,17 @@ The fake-connection tests cover default and explicit opt-in dispatch, invalid se
 Use a separately authorized non-production environment, dedicated accounts and synthetic or sanitized evidence. Verify installed revisions and client version. Confirm view/column availability, native data types, configured/effective semantics, privilege filtering and resource use check by check. Execute identity first; validate Database/Connection scope independently for each SYSTEMDB and tenant. Run opt-ins only with full scope approval. Validate that the selected userstore key, trusted certificate configuration and disabled routing/reconnect options behave as intended, and that mismatched or unavailable identity prevents subsequent queries. Connection interruption behavior must be validated in an approved test environment, not by disrupting production. Confirm output protection and exit statuses. Compare manual paths with release-specific SAP documentation and owner evidence. Record tested version, scope, result coverage, actual errors and known incompatibilities before changing validation status.
 
 No empty result, unsupported view, denied access, stale evidence or test success proves a security control's absence or effectiveness. Keep native diagnostics in protected assessment storage; do not commit evidence.
+
+## QA-FIX-02 — result integrity and diagnostic privacy (2026-12-14)
+
+Addresses QA02-001 and SEC-001. Validate nonempty, nonblank and case-insensitively unique column labels; exact width of each fetched row; mandatory `CheckId` and `CollectedAtUtc` columns; matching check ID and non-null collection timestamp for retained rows before publishing results or checking initial identity. Malformed results are not published, the current check is `error`, remaining checks are `not_run`, and exit code is 2. Existing valid empty and capped-result behavior remains `partial`, and identity failure remains terminating. No SQL or scope changes.
+
+Replace raw exception strings with fixed diagnostic text, exception type and a numeric first exception argument when available. Connection and cleanup errors use structured records, and setup/collection failure stderr is generic. These fields are diagnostic hints, not verified SAP error-code semantics. No raw-message mode. Native client/driver logs and actual evidence may independently contain sensitive data; protect them. Existing README wording will be reconciled during release consolidation.
+
+| Test | Result |
+| --- | --- |
+| `python SAP/HANA/test-collector.py` | 14/14 passed (including 8 malformed-result subcases, malformed identity, cleanup error and synthetic secret redaction) |
+| 125 documented / 66 automated checks, SQL and mode inventory | Passed offline |
+| Native HANA / hdbcli behavior, metadata types and error-code mapping | Pending |
+
+The existing tests use fake drivers only. Native testing should additionally verify setup, connection and close failure handling, code representation and protected client logging. No runtime validation status upgrade.
