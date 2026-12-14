@@ -1,0 +1,26 @@
+// ID: DEFENDERXDR-QRY-041
+// Title: Observed Alert Activity by Title
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: detection-coverage
+// Purpose: Summarize distinct observed alerts by title and category.
+// Tables: AlertInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Access to alert metadata and relevant deployed services.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 7d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One row per title/category/service with alert count and latest observed record time.
+// Limitations: Includes accessible Sentinel-origin alerts when integrated; latest record in window only; equal timestamps can yield arbitrary metadata. Titles are not unique rule identifiers; no mapping to enabled detections or effectiveness. Results depend on accessible scope, telemetry, retention, editor time range and result limits. Empty results do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+AlertInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId)
+| summarize arg_max(Timestamp, *) by AlertId
+| summarize AlertCount = count(), LastObserved = max(Timestamp) by ServiceSource, Category, Title
+| order by AlertCount desc

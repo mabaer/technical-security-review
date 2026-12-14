@@ -1,0 +1,43 @@
+// ID: DEFENDERXDR-QRY-045
+// Title: Observed Workload Telemetry Availability
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: detection-coverage
+// Purpose: Check whether representative event tables contain observed records.
+// Tables: DeviceProcessEvents, IdentityLogonEvents, EmailEvents, CloudAppEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Relevant endpoint, identity, email and cloud app services and connectors; all four tables must be available.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 1d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Four table-level rows with counts and last observed timestamps; accessible empty tables report zero.
+// Limitations: All four tables must resolve and be accessible; query can fail for missing or denied tables, and no fuzzy fallback is used. Counts are not comparable workload volumes. One representative table per workload is not proof of complete coverage or connector health. Results depend on accessible scope, telemetry, retention, editor time range and result limits. Empty results do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table; https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identitylogonevents-table; https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailevents-table; https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudappevents-table
+// Parameters
+let p_StartTime = ago(1d);
+let p_EndTime = now();
+// Query
+union
+    (DeviceProcessEvents
+    | where Timestamp >= p_StartTime and Timestamp < p_EndTime
+    | where p_StartTime < p_EndTime
+    | summarize EventRows = count(), LastObserved = max(Timestamp)
+    | extend TelemetryTable = "DeviceProcessEvents"),
+    (IdentityLogonEvents
+    | where Timestamp >= p_StartTime and Timestamp < p_EndTime
+    | where p_StartTime < p_EndTime
+    | summarize EventRows = count(), LastObserved = max(Timestamp)
+    | extend TelemetryTable = "IdentityLogonEvents"),
+    (EmailEvents
+    | where Timestamp >= p_StartTime and Timestamp < p_EndTime
+    | where p_StartTime < p_EndTime
+    | summarize EventRows = count(), LastObserved = max(Timestamp)
+    | extend TelemetryTable = "EmailEvents"),
+    (CloudAppEvents
+    | where Timestamp >= p_StartTime and Timestamp < p_EndTime
+    | where p_StartTime < p_EndTime
+    | summarize EventRows = count(), LastObserved = max(Timestamp)
+    | extend TelemetryTable = "CloudAppEvents")
+| where p_StartTime < p_EndTime
+| project TelemetryTable, EventRows, LastObserved
+| order by TelemetryTable asc

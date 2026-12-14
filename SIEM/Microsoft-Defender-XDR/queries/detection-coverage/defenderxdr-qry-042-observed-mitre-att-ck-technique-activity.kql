@@ -1,0 +1,29 @@
+// ID: DEFENDERXDR-QRY-042
+// Title: Observed MITRE ATT&CK Technique Activity
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: detection-coverage
+// Purpose: Count observed alert associations with ATT&CK technique-shaped identifiers.
+// Tables: AlertInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Access to alert metadata and relevant deployed services.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 7d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One row per extracted technique ID with distinct alert count and first/last associated record time.
+// Limitations: Uses all visible records in the window, not only latest metadata. Extracts syntactic IDs from free-form AttackTechniques; does not validate ATT&CK membership or versions. Untagged alerts are omitted. Subtechniques remain separate; one alert may count in multiple rows. Not validated detection coverage. Accessible Sentinel alerts may be included. Results depend on accessible scope, telemetry, retention, editor time range and result limits. Empty results do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table; https://learn.microsoft.com/en-us/kusto/query/extract-all-function
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+AlertInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId) and isnotempty(AttackTechniques)
+| extend TechniqueIds = extract_all(@"\b(T[0-9]{4}(?:\.[0-9]{3})?)\b", toupper(AttackTechniques))
+| mv-expand TechniqueId = TechniqueIds to typeof(string)
+| where isnotempty(TechniqueId)
+| summarize FirstObserved = min(Timestamp), LastObserved = max(Timestamp) by AlertId, TechniqueId
+| summarize AlertCount = count(), FirstObserved = min(FirstObserved), LastObserved = max(LastObserved) by TechniqueId
+| order by AlertCount desc

@@ -1,0 +1,33 @@
+// ID: DEFENDERXDR-QRY-048
+// Title: Alert Evidence Linked Devices by Role
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: soc-metrics
+// Purpose: Count observed distinct alerts associated with recorded device IDs by evidence role.
+// Tables: AlertInfo, AlertEvidence
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Both alert metadata and alert evidence tables must be available.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 7d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One row per device ID and recorded evidence role with distinct alert count.
+// Limitations: Device IDs without values are omitted; merged IDs are not reconciled. Includes any evidence row with the identifier, not only an entity of a particular type. Roles are as recorded, including empty values. Related evidence is not proof of compromise; one alert can count in several rows. Both metadata and evidence must be visible within the window; accessible Sentinel alerts may be included. Results depend on accessible scope, telemetry, retention, editor time range and result limits. Empty results do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table; https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertevidence-table
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+let observedAlerts = AlertInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId)
+| distinct AlertId;
+AlertEvidence
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId) and isnotempty(DeviceId)
+| where AlertId in (observedAlerts)
+| extend LinkedDeviceId = DeviceId
+| distinct AlertId, LinkedDeviceId, EvidenceRole
+| summarize AlertCount = count() by LinkedDeviceId, EvidenceRole
+| order by AlertCount desc

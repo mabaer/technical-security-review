@@ -1,0 +1,26 @@
+// ID: DEFENDERXDR-QRY-047
+// Title: Observed Alert Severity Distribution
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: soc-metrics
+// Purpose: Summarize distinct observed alerts by latest visible severity and service.
+// Tables: AlertInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Access to alert metadata and relevant deployed services.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 7d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One row per service and recorded severity with alert count; missing severity retained as its own empty group.
+// Limitations: Includes accessible Sentinel-origin alerts when integrated; latest record in window only; equal timestamps can yield arbitrary metadata. No implication about current incident status, triage or closure. Results depend on accessible scope, telemetry, retention, editor time range and result limits. Empty results do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+AlertInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId)
+| summarize arg_max(Timestamp, *) by AlertId
+| summarize AlertCount = count() by ServiceSource, Severity
+| order by ServiceSource asc, AlertCount desc

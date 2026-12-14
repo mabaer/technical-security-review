@@ -1,0 +1,36 @@
+// ID: DEFENDERXDR-QRY-050
+// Title: Observed Alert Evidence Availability
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: soc-metrics
+// Purpose: Measure whether visible alerts have at least one visible evidence record in the same time window.
+// Tables: AlertInfo, AlertEvidence
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Both alert metadata and alert evidence tables must be available.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 7d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Per-service counts and percentages of observed alerts with and without matching evidence.
+// Limitations: Includes accessible Sentinel-origin alerts when integrated; latest record in window only; equal timestamps can yield arbitrary metadata. Missing matching evidence within the window is not proof of missing evidence globally; evidence may be outside the window or access scope. Duplicate evidence rows do not inflate counts. Both tables must be available. Results depend on accessible scope, telemetry, retention, editor time range and result limits. Empty results do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table; https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertevidence-table
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+let observedAlerts = AlertInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId)
+| summarize arg_max(Timestamp, *) by AlertId
+| project AlertId, ServiceSource;
+let evidence = AlertEvidence
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId)
+| summarize EvidenceRows = count() by AlertId;
+observedAlerts
+| join kind=leftouter evidence on AlertId
+| summarize AlertCount = count(), WithEvidence = countif(coalesce(EvidenceRows, 0) > 0) by ServiceSource
+| extend WithoutEvidence = AlertCount - WithEvidence
+| extend WithEvidencePct = round(100.0 * WithEvidence / AlertCount, 2)
+| order by AlertCount desc

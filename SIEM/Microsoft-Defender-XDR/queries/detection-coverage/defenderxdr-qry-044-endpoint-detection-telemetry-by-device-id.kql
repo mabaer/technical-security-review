@@ -1,0 +1,37 @@
+// ID: DEFENDERXDR-QRY-044
+// Title: Endpoint Detection Telemetry by Device ID
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: detection-coverage
+// Purpose: Check observed process and network telemetry for a specific Defender device ID.
+// Tables: DeviceProcessEvents, DeviceNetworkEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint; both listed tables must be available.
+// Inputs: p_DeviceId (required string; exact case-sensitive Defender device ID; replace placeholder); p_StartTime and p_EndTime (optional datetime; last 1d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Two table-level rows with event count and first/last record timestamps for a valid input, including zero counts.
+// Limitations: Exact device ID match; does not resolve merged or changed IDs. Both tables must be accessible; missing tables can cause failure. Zero records do not imply a failed sensor or inadequate detection. Counts rows rather than unique events. Results depend on accessible scope, telemetry, retention, editor time range and result limits. Empty results do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table; https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table
+// Parameters
+let p_DeviceId = "REPLACE_WITH_DEVICE_ID";
+let p_StartTime = ago(1d);
+let p_EndTime = now();
+// Query
+let inputValid = isnotempty(trim(@"\s+", p_DeviceId)) and p_DeviceId != "REPLACE_WITH_DEVICE_ID";
+union
+    (DeviceProcessEvents
+    | where Timestamp >= p_StartTime and Timestamp < p_EndTime
+    | where p_StartTime < p_EndTime
+    | where inputValid and DeviceId == p_DeviceId
+    | summarize EventRows = count(), FirstObserved = min(Timestamp), LastObserved = max(Timestamp)
+    | extend TelemetryTable = "DeviceProcessEvents"),
+    (DeviceNetworkEvents
+    | where Timestamp >= p_StartTime and Timestamp < p_EndTime
+    | where p_StartTime < p_EndTime
+    | where inputValid and DeviceId == p_DeviceId
+    | summarize EventRows = count(), FirstObserved = min(Timestamp), LastObserved = max(Timestamp)
+    | extend TelemetryTable = "DeviceNetworkEvents")
+| where inputValid and p_StartTime < p_EndTime
+| project DeviceId = p_DeviceId, TelemetryTable, EventRows, FirstObserved, LastObserved
+| order by TelemetryTable asc
