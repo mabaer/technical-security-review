@@ -1,6 +1,6 @@
 # Microsoft Sentinel Security Review
 
-Configuration evidence collection for one authorized Microsoft Sentinel Log Analytics workspace in the commercial Azure cloud. Uses PowerShell 7 and Az.Accounts for Azure Resource Manager (ARM) reads. Operational log queries are separate from configuration review. Native validation is pending; see [VALIDATION.md](VALIDATION.md).
+Configuration evidence collection for one authorized Microsoft Sentinel Log Analytics workspace in the commercial Azure cloud. Uses PowerShell 7 and Az.Accounts for Azure Resource Manager (ARM) reads. Operational log queries are separate from configuration review: [62 queries](queries/README.md) (55 recurring, 7 threat-specific), all static-reviewed with native execution pending. Native validation is pending; see [VALIDATION.md](VALIDATION.md).
 
 ## Check inventory
 
