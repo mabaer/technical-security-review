@@ -2,6 +2,8 @@
 
 A practical, platform-independent collection of commands, queries and scripts for technical security configuration reviews and operational security analytics.
 
+**Initial release candidate: v0.1.0 (preview).** Implementation and offline review are complete at the documented scope; native validation remains incomplete. See the [release notes](docs/RELEASE_NOTES_v0.1.0.md), [release validation summary](docs/RELEASE_VALIDATION.md) and [changelog](CHANGELOG.md).
+
 ## Purpose
 
 This repository is intended for security professionals, auditors, system administrators and engineers performing authorized configuration reviews. It provides a reference for collecting technical evidence, whether reviewing a single security setting or assessing an entire platform.
@@ -14,9 +16,9 @@ The primary focus of the Security Review collection is evidence collection, not 
 
 | Platform | Status | Location |
 | --- | --- | --- |
-| Microsoft Windows | Implemented (PowerShell syntax passed; runtime validation pending) | [Windows](Windows/) |
+| Microsoft Windows | Implemented (latest correction awaits native PowerShell regression tests) | [Windows](Windows/) |
 | Microsoft SQL Server | Implemented (syntax and runtime validation pending) | [MSSQL](MSSQL/) |
-| Linux | Implemented (Bash syntax and initial Debian container tests passed; broader validation pending) | [Linux](Linux/) |
+| Linux | Implemented (Bash syntax, offline regression and initial Debian tests passed; broader validation pending) | [Linux](Linux/) |
 | Other Unix platforms | Planned | — |
 | MySQL / MariaDB | Implemented (static review; native syntax and runtime validation pending) | [MySQL](MySQL/) |
 | PostgreSQL | Implemented (static review; native syntax and runtime validation pending) | [PostgreSQL](PostgreSQL/) |
@@ -28,13 +30,40 @@ The primary focus of the Security Review collection is evidence collection, not 
 | Microsoft Azure | Implemented (static review; native PowerShell and Azure runtime validation pending) | [Azure](Cloud/Azure/) |
 | AWS | Implemented (static review and offline collector tests; native CLI and AWS runtime validation pending) | [AWS](Cloud/AWS/) |
 | Microsoft Sentinel | Implemented (static review; native PowerShell and Sentinel runtime validation pending) | [Microsoft Sentinel](SIEM/Microsoft-Sentinel/) |
-| Operational Query Collection | Sentinel package 1 implemented (static review; native validation pending) | [SIEM query collection](SIEM/README.md#operational-query-collection) |
+| Operational Query Collection | Sentinel and Defender XDR implemented (static review; native validation pending) | [SIEM query collection](SIEM/README.md#operational-query-collection) |
 
-The thirteen implemented configuration review platform collections contain 1,542 documented checks (635 automated, including opt-in, and 907 manual-only). Operational queries are counted separately; 20 Microsoft Sentinel operational queries are documented (18 templates, 2 ready-to-run; native execution pending). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure, and the [SIEM collection overview](SIEM/README.md) for Sentinel and the operational query roadmap.
+The thirteen implemented configuration review platform collections contain 1,542 documented checks (635 automated, including opt-in, and 907 manual-only). Operational queries are counted separately: 117 queries (66 templates, 51 ready-to-run), including 105 recurring and 12 threat-specific queries across 3 historical threat packs. Sentinel has 62 queries and Defender XDR has 55; all are static-reviewed, with native execution pending. See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure, and the [SIEM collection overview](SIEM/README.md) for Sentinel and the operational query inventories.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
 The future, separate AI Security Assessment project may reuse the same methodology for configuration reviews and explicitly scoped behavioral tests; see [AI Assessment Outlook](docs/AI_ASSESSMENT_OUTLOOK.md).
+
+## Release inventory
+
+| Configuration platform | Checks | Automated | Manual-only |
+| --- | ---: | ---: | ---: |
+| [Windows](Windows/README.md) | 119 | 86 | 33 |
+| [Microsoft SQL Server](MSSQL/README.md) | 91 | 61 | 30 |
+| [Linux](Linux/README.md) | 130 | 79 | 51 |
+| [MySQL / MariaDB](MySQL/README.md) | 119 | 75 | 44 |
+| [PostgreSQL](PostgreSQL/README.md) | 119 | 75 | 44 |
+| [SAP AS ABAP](SAP/ABAP/README.md) | 129 | 0 | 129 |
+| [SAP HANA](SAP/HANA/README.md) | 125 | 66 | 59 |
+| [Active Directory](Identity/Active-Directory/README.md) | 123 | 43 | 80 |
+| [Microsoft Entra ID](Identity/Microsoft-Entra-ID/README.md) | 98 | 30 | 68 |
+| [Microsoft 365](Cloud/Microsoft-365/README.md) | 103 | 17 | 86 |
+| [Microsoft Azure](Cloud/Azure/README.md) | 141 | 54 | 87 |
+| [AWS](Cloud/AWS/README.md) | 141 | 35 | 106 |
+| [Microsoft Sentinel](SIEM/Microsoft-Sentinel/README.md) | 104 | 14 | 90 |
+| **Total** | **1,542** | **635** | **907** |
+
+| Operational collection | Recurring | Threat-specific | Total |
+| --- | ---: | ---: | ---: |
+| [Sentinel](SIEM/Microsoft-Sentinel/queries/README.md) | 55 | 7 | 62 |
+| [Defender XDR](SIEM/Microsoft-Defender-XDR/queries/README.md) | 50 | 5 | 55 |
+| **Total** | **105** | **12** | **117** |
+
+Browse the [threat packs](SIEM/threat-packs/README.md) or use the [GenAI threat pack generator prompt](SIEM/threat-packs/TSR_Threat_Pack_Generator_Prompt.md) to prepare a new pack for review. Automation counts describe available implementation, not runtime test coverage or assessment quality.
 
 ## Design principles
 
