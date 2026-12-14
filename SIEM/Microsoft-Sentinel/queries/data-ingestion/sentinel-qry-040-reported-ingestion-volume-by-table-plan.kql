@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-040
+// Title: Reported Ingestion Volume by Table Plan
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: data-ingestion
+// Purpose: Compare reported total and billable ingestion grouped by the reported table plan.
+// Tables: Usage
+// Prerequisites: Authorized workspace log access; populated Usage analytics-tier table. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC hour-aligned bounds; default seven complete UTC days)
+// Time: Usage StartTime (hourly UTC bucket start) and TimeGenerated; default last seven complete UTC days; inclusive start, exclusive end.
+// Output: One row per reported plan, including unknown plan.
+// Limitations: Usage is hourly aggregated reporting, not raw event counts or an invoice. Missing or delayed buckets are not confirmed zero ingestion; recent periods can be incomplete. Decimal GB = MB / 1000; no price, commitment tier or free allowance calculation. Plan reflects usage records, not necessarily current configuration; unknown plans retained. No cost estimates. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/usage; https://learn.microsoft.com/en-us/azure/azure-monitor/logs/analyze-usage
+// Parameters
+let p_EndTime = startofday(now());
+let p_StartTime = p_EndTime - 7d;
+// Query
+Usage
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where StartTime >= p_StartTime and StartTime < p_EndTime
+| where p_StartTime < p_EndTime and p_StartTime == bin(p_StartTime, 1h) and p_EndTime == bin(p_EndTime, 1h)
+| where isnotempty(DataType)
+| extend ReportedPlan = iff(isempty(Plan), "Unknown", Plan)
+| summarize TotalGB = sum(Quantity) / 1000.0, BillableGB = sumif(Quantity, IsBillable == true) / 1000.0 by ReportedPlan
+| order by TotalGB desc

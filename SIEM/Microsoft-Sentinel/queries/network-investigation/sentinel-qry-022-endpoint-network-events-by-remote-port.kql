@@ -1,0 +1,26 @@
+// ID: SENTINEL-QRY-022
+// Title: Endpoint Network Events by Remote Port
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: network-investigation
+// Purpose: Find endpoint network records involving a specified remote port.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Authorized workspace log access; populated DeviceNetworkEvents analytics-tier table and required source telemetry.
+// Inputs: p_RemotePort (int, required; 1–65535, replace -1); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching source record.
+// Limitations: Remote port only, any recorded protocol; port alone does not establish application, direction or connection success. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicenetworkevents
+// Parameters
+let p_RemotePort = -1;
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+DeviceNetworkEvents
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and p_RemotePort >= 1 and p_RemotePort <= 65535
+| where RemotePort == p_RemotePort
+| project TimeGenerated, DeviceId, DeviceName, ActionType, LocalIP, LocalPort, RemoteIP, RemotePort, Protocol, InitiatingProcessFileName
+| order by TimeGenerated desc

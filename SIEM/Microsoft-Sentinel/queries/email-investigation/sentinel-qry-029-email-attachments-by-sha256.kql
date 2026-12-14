@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-029
+// Title: Email Attachments by SHA256
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: email-investigation
+// Purpose: Find attachment records matching a supplied SHA-256 hash.
+// Tables: EmailAttachmentInfo
+// Prerequisites: Authorized workspace log access; populated EmailAttachmentInfo analytics-tier table and required source telemetry.
+// Inputs: p_SHA256 (string, required; 64 hexadecimal characters); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching source record.
+// Limitations: Exact case-insensitive hash; no fallback to MD5/SHA1 or missing hashes. Matching records do not prove execution or delivery. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailattachmentinfo
+// Parameters
+let p_SHA256 = "REPLACE_WITH_SHA256";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_SHA256)) and p_SHA256 != "REPLACE_WITH_SHA256" and p_SHA256 matches regex @"^[0-9a-fA-F]{64}$";
+// Query
+EmailAttachmentInfo
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where SHA256 =~ p_SHA256
+| project TimeGenerated, NetworkMessageId, RecipientEmailAddress, SenderFromAddress, FileName, FileSize, SHA256, ThreatTypes
+| order by TimeGenerated desc

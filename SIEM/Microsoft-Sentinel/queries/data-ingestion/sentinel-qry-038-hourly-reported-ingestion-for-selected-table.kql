@@ -1,0 +1,29 @@
+// ID: SENTINEL-QRY-038
+// Title: Hourly Reported Ingestion for Selected Table
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: data-ingestion
+// Purpose: Inspect hourly reported ingestion for one explicitly selected table.
+// Tables: Usage
+// Prerequisites: Authorized workspace log access; populated Usage analytics-tier table. Select an editor time range covering the complete query window.
+// Inputs: p_TableName (string, required; exact table name, e.g. SecurityEvent); p_StartTime/p_EndTime (datetime, editable UTC hour-aligned bounds; last 24 complete hours)
+// Time: Usage StartTime and TimeGenerated; last 24 complete UTC hours by default; inclusive start, exclusive end.
+// Output: One row per observed UTC hour for the selected table.
+// Limitations: Usage is hourly aggregated reporting, not raw event counts or an invoice. Missing or delayed buckets are not confirmed zero ingestion; recent periods can be incomplete. Decimal GB = MB / 1000; no price, commitment tier or free allowance calculation. Exact case-insensitive DataType; no gap filling. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/usage; https://learn.microsoft.com/en-us/azure/azure-monitor/logs/analyze-usage
+// Parameters
+let p_TableName = "REPLACE_WITH_TABLE";
+let p_EndTime = bin(now(), 1h);
+let p_StartTime = p_EndTime - 24h;
+let inputValid = isnotempty(trim(@"\s+", p_TableName)) and p_TableName != "REPLACE_WITH_TABLE";
+// Query
+Usage
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where StartTime >= p_StartTime and StartTime < p_EndTime
+| where p_StartTime < p_EndTime and p_StartTime == bin(p_StartTime, 1h) and p_EndTime == bin(p_EndTime, 1h)
+| where isnotempty(DataType)
+| where inputValid and DataType =~ p_TableName
+| summarize TotalGB = sum(Quantity) / 1000.0, BillableGB = sumif(Quantity, IsBillable == true) / 1000.0 by HourUTC = bin(StartTime, 1h)
+| order by HourUTC asc

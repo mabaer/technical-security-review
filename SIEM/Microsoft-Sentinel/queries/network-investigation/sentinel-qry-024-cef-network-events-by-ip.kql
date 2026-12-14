@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-024
+// Title: CEF Network Events by IP
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: network-investigation
+// Purpose: Find CEF records containing a specified source or destination address.
+// Tables: CommonSecurityLog
+// Prerequisites: Authorized workspace log access; populated CommonSecurityLog analytics-tier table and required source telemetry.
+// Inputs: p_IPAddress (string, required; Exact address text, e.g. 192.0.2.10); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching source record.
+// Limitations: Exact textual comparison of original source/destination fields; no CIDR, translated address or IPv6 normalization. CEF event records and action values depend on vendor mappings; no proof of successful traffic. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// Parameters
+let p_IPAddress = "REPLACE_WITH_IP";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_IPAddress)) and p_IPAddress != "REPLACE_WITH_IP";
+// Query
+CommonSecurityLog
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where SourceIP =~ p_IPAddress or DestinationIP =~ p_IPAddress
+| project TimeGenerated, DeviceVendor, DeviceProduct, DeviceName, SourceIP, SourcePort, DestinationIP, DestinationPort, Protocol, DeviceAction, SimplifiedDeviceAction
+| order by TimeGenerated desc

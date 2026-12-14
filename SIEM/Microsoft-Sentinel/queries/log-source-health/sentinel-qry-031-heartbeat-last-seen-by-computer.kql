@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-031
+// Title: Heartbeat Last Seen by Computer
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: log-source-health
+// Purpose: Summarize last observed heartbeat for computers visible in the selected window.
+// Tables: Heartbeat
+// Prerequisites: Authorized workspace log access; populated Heartbeat analytics-tier table and required source telemetry.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per case-normalized computer name, with observed heartbeat count and age.
+// Limitations: TimeGenerated reflects source/record time, not guaranteed cloud arrival time. A missing or stale record can reflect quiet sources, delays, filters or access; this is not connector status. Duplicate names can merge distinct computers; unseen computers are not listed. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/heartbeat
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+Heartbeat
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(Computer)
+| extend ComputerKey = tolower(Computer)
+| summarize LastSeen = max(TimeGenerated), FirstSeen = min(TimeGenerated), Records = count() by ComputerKey
+| extend AgeAtWindowEnd = p_EndTime - LastSeen
+| order by LastSeen asc

@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-026
+// Title: Email Events by Sender
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: email-investigation
+// Purpose: Retrieve message processing records for a sender address in either From or envelope sender.
+// Tables: EmailEvents
+// Prerequisites: Authorized workspace log access; populated EmailEvents analytics-tier table and required source telemetry.
+// Inputs: p_SenderAddress (string, required; Exact address, e.g. sender@example.invalid); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching source record.
+// Limitations: Case-insensitive exact match of either sender field; spoofing and aliases are not resolved. Processing records are not proof of current mailbox state; multiple records per message/recipient can occur. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailevents
+// Parameters
+let p_SenderAddress = "REPLACE_WITH_SENDER";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_SenderAddress)) and p_SenderAddress != "REPLACE_WITH_SENDER";
+// Query
+EmailEvents
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where SenderFromAddress =~ p_SenderAddress or SenderMailFromAddress =~ p_SenderAddress
+| project TimeGenerated, NetworkMessageId, InternetMessageId, SenderFromAddress, SenderMailFromAddress, RecipientEmailAddress, EmailDirection, DeliveryAction, DeliveryLocation, ThreatTypes, AttachmentCount, UrlCount
+| order by TimeGenerated desc

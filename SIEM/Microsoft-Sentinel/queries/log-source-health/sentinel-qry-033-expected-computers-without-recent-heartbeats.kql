@@ -1,0 +1,42 @@
+// ID: SENTINEL-QRY-033
+// Title: Expected Computers Without Recent Heartbeats
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: log-source-health
+// Purpose: Compare an explicit expected computer list with observed heartbeat data, including computers never seen in the selected window.
+// Tables: Heartbeat
+// Prerequisites: Authorized workspace log access; populated Heartbeat analytics-tier table and required source telemetry.
+// Inputs: p_ExpectedComputers (inline table, required; replace all placeholders with expected exact computer names); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h); p_StaleAfter (timespan, default 15m; positive and shorter than window)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per expected normalized name that is stale or not observed; null LastSeen means no visible record within the window.
+// Limitations: TimeGenerated reflects source/record time, not guaranteed cloud arrival time. A missing or stale record can reflect quiet sources, delays, filters or access; this is not connector status. Caller inventory must be complete and use unique names; aliases, reused names and decommissioned hosts require inventory reconciliation. Empty or placeholder-containing inventory returns no rows; check inputs and access before interpreting. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/heartbeat
+// Parameters
+let p_ExpectedComputers = datatable(Computer:string)["REPLACE_WITH_COMPUTER"];
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let p_StaleAfter = 15m;
+let expected = p_ExpectedComputers
+    | project ComputerKey = tolower(trim(@"\s+", Computer))
+    | distinct ComputerKey;
+let inputValid = toscalar(expected
+    | summarize Total = count(), Invalid = countif(isempty(ComputerKey) or ComputerKey == "replace_with_computer")
+    | project Total > 0 and Invalid == 0)
+    and p_StartTime < p_EndTime and p_StaleAfter > 0s
+    and p_StaleAfter < (p_EndTime - p_StartTime);
+// Query
+let observed = Heartbeat
+    | where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+    | where inputValid and isnotempty(Computer)
+    | extend ComputerKey = tolower(trim(@"\s+", Computer))
+    | summarize LastSeen = max(TimeGenerated), Records = count() by ComputerKey;
+expected
+| where inputValid
+| join kind=leftouter (observed) on ComputerKey
+| extend AgeAtWindowEnd = p_EndTime - LastSeen
+| where isnull(LastSeen) or AgeAtWindowEnd >= p_StaleAfter
+| extend Status = iff(isnull(LastSeen), "Not observed in window", "Stale")
+| project ComputerKey, LastSeen, AgeAtWindowEnd, Records = coalesce(Records, 0), Status
+| order by Status asc, ComputerKey asc

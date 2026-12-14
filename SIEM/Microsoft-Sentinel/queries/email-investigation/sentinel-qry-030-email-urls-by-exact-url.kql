@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-030
+// Title: Email URLs by Exact URL
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: email-investigation
+// Purpose: Identify network message IDs associated with an exact recorded URL.
+// Tables: EmailUrlInfo
+// Prerequisites: Authorized workspace log access; populated EmailUrlInfo analytics-tier table and required source telemetry.
+// Inputs: p_URL (string, required; Full URL, e.g. https://example.invalid/path); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching source record.
+// Limitations: Exact case-sensitive recorded URL; no normalization, redirect following, Safe Links decoding or click evidence. Use QRY-028 to investigate the associated message; URLs can contain sensitive tokens. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailurlinfo
+// Parameters
+let p_URL = "REPLACE_WITH_URL";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_URL)) and p_URL != "REPLACE_WITH_URL";
+// Query
+EmailUrlInfo
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where Url == p_URL
+| project TimeGenerated, NetworkMessageId, Url, ReportId
+| order by TimeGenerated desc
