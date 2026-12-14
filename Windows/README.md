@@ -2,7 +2,7 @@
 
 A modular collection of read-only security configuration and observation checks for authorized Windows assessments. Use individual commands, domain scripts or the platform-wide collector according to the required scope. The collection provides evidence, not compliance verdicts or remediation.
 
-**Status:** Draft; Windows runtime validation pending. See [VALIDATION.md](VALIDATION.md).
+**Status:** Implemented for v0.1.0 preview; latest PowerShell corrections await native syntax and regression testing; Windows runtime validation pending. See [VALIDATION.md](VALIDATION.md).
 
 ## Security domains
 
@@ -87,7 +87,7 @@ Copy the command from the relevant domain document or run the documented manual 
 
 Manual-only checks are never automated by the collector. No blanket opt-in option is provided. Filesystem validation remains in the domain script: use a known stable path on a fixed local drive, not a network share, reparse point, alias or actively changing directory tree. Path checks are not a security boundary against concurrent changes.
 
-The collector validates selected modules, IDs and required scope parameters before execution. If a selected module is missing or an ID is unknown/manual-only, it stops before collection. Module execution errors and missing explicitly requested results are reported on the error stream; the collector continues with other selected modules. Default selection remains the responsibility of each module; the collector detects zero results, not every possible omission in a default run. Review returned IDs, errors and warnings; a partial run is not a complete assessment.
+The collector validates selected modules, IDs and required scope parameters before execution. If a selected module is missing or an ID is unknown/manual-only, it stops before collection. The collector discovers each module’s default and opt-in inventory through its offline `-ListChecks` switch, then verifies expected IDs and statuses for both default and explicit selection. Missing, duplicate, unexpected or malformed results are reported on the error stream; other selected modules continue. Review returned IDs, errors and warnings; a partial run is not a complete assessment.
 
 ## Evidence and collection status
 
@@ -143,3 +143,7 @@ Verify the exported structure and record the repository revision, target, select
 Documentation first, automation optional. Add checks in the relevant domain document using the [lightweight template](../docs/CHECK_TEMPLATE.md) and the [design principles](../docs/DESIGN_PRINCIPLES.md). Use a new, stable ID; do not reuse retired IDs. A manual-only addition requires no script or index change. When automating a check, extend the corresponding domain script's `CheckId` ValidateSet and check map, specify its mode and preserve the result contract. New checks in an existing module do not require a collector edit. Register a new domain explicitly in the collector's allowlist and update the domain index. Revalidate changed behavior and document the test environment in [VALIDATION.md](VALIDATION.md).
 
 See the repository [MIT license](../LICENSE) for license and warranty terms. Use at your own risk, subject to applicable law.
+
+## Regression tests
+
+Run the [offline harness](test-collector.ps1) from the repository root: `.\Windows\test-collector.ps1`. Harness supplied; native PowerShell execution remains pending for the release baseline. See [VALIDATION.md](VALIDATION.md) for the recorded scope and limitations.
