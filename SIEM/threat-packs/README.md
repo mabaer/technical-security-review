@@ -1,6 +1,19 @@
 # Threat Packs
 
-Threat packs group operational queries for a specific publicly documented vulnerability, campaign or threat. No packs published. See [query conventions](../../docs/QUERY_TEMPLATE.md) and [SIEM overview](../README.md).
+Threat packs group operational queries for a specific publicly documented vulnerability, campaign or threat. Three archived historical reference packs are included in v0.1.0 preview. See [query conventions](../../docs/QUERY_TEMPLATE.md) and [SIEM overview](../README.md).
+
+## Pack inventory
+
+| Pack | Type | Lifecycle | Sentinel | Defender XDR |
+| --- | --- | --- | ---: | ---: |
+| [MOVEit Transfer](2026/CVE-2023-34362/README.md) | Vulnerability-specific | `archived` | 2 | 1 |
+| [SolarWinds / SUNBURST](2026/solarwinds-sunburst/README.md) | Campaign-specific | `archived` | 3 | 2 |
+| [WannaCry / WannaCrypt](2026/wannacry/README.md) | Malware-specific | `archived` | 2 | 2 |
+| **Total** | | | **7** | **5** |
+
+## Creating new threat packs
+
+Use the [Threat Pack Generator prompt](TSR_Threat_Pack_Generator_Prompt.md) with a GenAI tool that can inspect the repository, verify public sources and create files. Supply the latest repository archive (or accessible current branch) and a threat name, CVE or advisory URL. Review the proposed pack, indicator provenance, ID allocation and validation entries before merging. Do not execute generated queries automatically. Allocate IDs from actual files, not potentially stale README counts; merge concurrent changes carefully. Update existing README inventories at release consolidation, and retain the new pack README with its validation metadata.
 
 ## Layout
 
