@@ -74,13 +74,13 @@ Use authorized disposable systems or a **separate copy with synthetic stub domai
 | `-MaxChildren` outside 1–500, or supplied without FS-002 | Reject; do not silently broaden scope. |
 | Selected script missing | Preflight error, no collection. |
 | A module throws after returning some evidence | Previously emitted rows preserved; module error reported; subsequent selected modules continue. |
-| Stub returns zero default results or omits explicit ID | Error reported; no synthetic success or automatic retry. |
-| Stub emits unexpected/duplicate ID or arbitrary success output | Reject the invalid output, report module error; continue with next module. |
+| Stub returns zero default results, omits an individual default ID or omits an explicit ID | Error reported for missing IDs; no synthetic success or automatic retry. |
+| Stub emits unexpected opt-in/default ID, duplicate ID, invalid status or arbitrary success output | Reject the invalid output, report module error; continue with next module. |
 | Start from a different working directory | Scripts resolve relative to collector, not working directory. |
 | 32-bit process on 64-bit Windows / non-Windows host | Reject before collection. |
-| Add a default ID to an existing stub's ValidateSet and implementation | Collector includes it without a separate ID-list edit. |
+| Add a default ID to an existing stub's ValidateSet, check map and implementation | Offline inventory reports it and collector verifies its result without a separate default-ID registry. |
 
-For this consolidation snapshot, static inventory contains 119 documented checks, 86 automated checks, 61 defaults (59 without a filesystem path) and 25 opt-ins. These are baseline counts, not fixed limits. Recalculate expected IDs from the current module maps whenever checks are added. Compare actual IDs, not just totals; failures that return structured error results still count as attempted checks. Missing default results may not always be detected by the orchestrator itself.
+For this consolidation snapshot, static inventory contains 119 documented checks, 86 automated checks, 61 defaults (59 without a filesystem path) and 25 opt-ins. These are baseline counts, not fixed limits. Recalculate expected IDs from the current module maps whenever checks are added. Compare actual IDs, not just totals; failures that return structured error results still count as attempted checks. QA-FIX-01 adds verification of every expected default or explicit result ID and validates the collection status vocabulary; native execution of the correction remains pending.
 
 Example smoke test (authorized lab only):
 
@@ -140,3 +140,9 @@ Use a compact record per test or tested group of checks. Update this document wi
 | Result / limitations / follow-up | Pending / Pass / Fail / Blocked |
 
 Use validation labels from the design principles: `draft`, `static_reviewed`, `tested` (with environment/date) or `deprecated`. Do not promote all Windows checks to tested based on a single successful collector run. Treat a passing test as evidence of the tested behavior, not a security assessment verdict.
+
+## QA-FIX-01 — result completeness (2026-12-14)
+
+Addresses QA01-002. Each domain now exposes `-ListChecks` (offline metadata from its existing check map, separate parameter set; filesystem listing does not require `-Path`). The central collector checks the complete selected-module inventory against `CheckId` ValidateSet metadata before invoking any collection. Default invocations expect exactly the default subset; explicit invocations expect exactly the requested IDs. Unexpected IDs, duplicates, unknown statuses and missing IDs generate orchestration errors; valid prior results and later modules are preserved. Structured `error`/`partial`/unsupported results are still attempted results, not successes or compliance conclusions. As before, consumers must check the error stream as well as result objects.
+
+Static comparison against the supplied archive verified unchanged check maps and Run blocks, 86 IDs (61 default, 25 opt-in), and unchanged direct selection logic. PowerShell was unavailable: neither the changed scripts nor the new harness have been parsed or executed natively in this environment. On authorized Windows with native 5.1 and 7, run `Windows/test-collector.ps1` to parse scripts, inspect offline production inventories and execute synthetic tests in a temporary stub-only directory. Then run the authorized lab scenarios above. No README updates or new permissions are included.
