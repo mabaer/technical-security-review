@@ -1,6 +1,6 @@
 # Microsoft Sentinel — Operational Query Validation
 
-Packages 1–2: 40 queries statically reviewed against linked vendor documentation; no native parser or workspace execution. This record is independent of configuration review validation.
+Packages 1–3: 55 queries statically reviewed against linked vendor documentation; no native parser or workspace execution. This record is independent of configuration review validation.
 
 | Query ID | Status | Static/schema review | Native execution | Environment/date | Limitations |
 | --- | --- | --- | --- | --- | --- |
@@ -44,6 +44,21 @@ Packages 1–2: 40 queries statically reviewed against linked vendor documentati
 | SENTINEL-QRY-038 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-039 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-040 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-041 | `static_reviewed` | Documented SigninLogs; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-042 | `static_reviewed` | Documented SecurityEvent; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-043 | `static_reviewed` | Documented SigninLogs; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-044 | `static_reviewed` | Documented SecurityEvent; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-045 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-046 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-047 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-048 | `static_reviewed` | Documented SentinelHealth; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-049 | `static_reviewed` | Documented SentinelHealth; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-050 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-051 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-052 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-053 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-054 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-055 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 
 Add one row per published query (including threat-pack queries for this platform). The query header must match its status here. Record evidence without tenant identifiers, real user/device inputs or raw results. Status definitions: [query authoring conventions](../../../docs/QUERY_TEMPLATE.md#validation-and-lifecycle).
 
@@ -83,3 +98,17 @@ No runtime environment was used. The illustrative foundation template is not a p
 | All | Start-inclusive/end-exclusive boundaries; invalid required parameters; missing/denied tables must not be interpreted as no hits; verify editor scope, results and performance without publishing customer data. |
 
 Package 2 does not modify existing query files or configuration review files. README inventories and counts are intentionally deferred to release consolidation; the query headers and validation register track incremental implementation.
+
+### Package 3 native test plan (pending)
+
+| IDs | Representative positive and negative cases |
+| --- | --- |
+| 041–042 | Known positive, zero, negative and null ingestion delays; all-invalid group, small sample group, late-arriving records outside event window; percentile units and null behavior. |
+| 043–045 | Blank/whitespace/dash where documented, valid local logon without IP, overlapping missing fields, null start/end and reversed or equal activity timestamps. |
+| 046–047 | Repeated alert IDs and equal timestamps; missing IDs, duplicate/case-variant tactics, multiple comma-delimited labels, unlabelled alerts, same alert across categories. |
+| 048–049 | Scheduled and NRT health records; success/failure/other states; case variants and wrong resource ID; disabled health monitoring or missing table; invalid placeholder. |
+| 050 | Expected names with case variants and duplicates, observed/unobserved usage, zero reported quantity, invalid or empty inventory, mixed placeholder with valid names, no usage records and denied table. |
+| 051–055 | Repeated incident snapshots and equal timestamps, severity change, creation outside window, reopened incident, closure after end, negative/missing closure duration, null classification, older open incident with recent snapshot, untouched old incident outside lookback. |
+| All | Start-inclusive/end-exclusive boundaries, reversed interval, authorized scope and editor range, source availability and result limits; do not interpret zero rows as proof of absence. |
+
+Package 3 completes the initial eleven Sentinel operational query categories. All previous queries and configuration files remain unchanged. README inventories and statistics are deferred to release consolidation. No native parser, synthetic KQL execution or authenticated workspace test was performed.
