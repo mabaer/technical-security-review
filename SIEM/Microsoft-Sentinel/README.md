@@ -83,7 +83,7 @@ The collector emits one structured PowerShell object per selected check with ID,
 
 The central collector preserves previously emitted rows, emits `error` and `not_run` statuses after a dispatch failure and terminates with an error. Initial scope, context, syntax or selection failures stop before dispatch. Direct domain scripts stop on errors; record remaining checks as not run. Do not interpret absence, nulls or unsupported features as proof of security. Do not enable HTTP/debug tracing to investigate errors containing sensitive definitions. Review protected local diagnostics and authorized owner evidence.
 
-Use the [repository evidence handling guidance](../../README.md#evidence-handling-and-interpretation). Never commit assessment evidence. No operational KQL, log data, credentials, watchlist entries, playbook runs, linked-resource reads or configuration modifications are part of automation. See [SIEM query outlook](../../docs/SIEM_QUERY_OUTLOOK.md) for the separate operational query roadmap.
+Use the [repository evidence handling guidance](../../README.md#evidence-handling-and-interpretation). Never commit assessment evidence. No operational KQL, log data, credentials, watchlist entries, playbook runs, linked-resource reads or configuration modifications are part of automation. See the separate [Operational Query Collection](queries/README.md) for Sentinel operational investigations and its own validation records; the configuration collector never invokes these queries.
 
 ## References
 
