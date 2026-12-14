@@ -12,11 +12,11 @@ Microsoft Sentinel has 104 documented configuration checks: 9 default, 5 opt-in 
 
 ## Operational Query Collection
 
-Foundation established; individual query content is planned. Defender XDR is a related security analytics platform, not a standalone SIEM.
+Foundation established; Sentinel package 1 implemented (static review, native execution pending). Defender XDR is a related security analytics platform, not a standalone SIEM.
 
 | Platform or collection | Status | Query count | Location |
 | --- | --- | ---: | --- |
-| Microsoft Sentinel | Foundation | 0 | [Queries](Microsoft-Sentinel/queries/README.md) |
+| Microsoft Sentinel | Package 1; static review | 20 | [Queries](Microsoft-Sentinel/queries/README.md) |
 | Microsoft Defender XDR | Foundation | 0 | [Queries](Microsoft-Defender-XDR/queries/README.md) |
 | Threat packs | Foundation | 0 | [Threat packs](threat-packs/README.md) |
 
