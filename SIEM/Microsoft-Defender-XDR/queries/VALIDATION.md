@@ -1,6 +1,6 @@
 # Microsoft Defender XDR — Operational Query Validation
 
-Package 1: 20 query IDs allocated and statically reviewed against public Microsoft Learn schemas. No native parsing or execution performed. This record is independent of configuration review validation.
+Packages 1–2: 40 query IDs allocated and statically reviewed against public Microsoft Learn schemas. No native parsing or execution performed. This record is independent of configuration review validation.
 
 | Query ID | Status | Static/schema review | Native execution | Environment/date | Limitations |
 | --- | --- | --- | --- | --- | --- |
@@ -25,6 +25,27 @@ Package 1: 20 query IDs allocated and statically reviewed against public Microso
 | DEFENDERXDR-QRY-019 | `static_reviewed` | Documented DeviceProcessEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-020 | `static_reviewed` | Documented DeviceRegistryEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 
+| DEFENDERXDR-QRY-021 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-022 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-023 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-024 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-025 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-026 | `static_reviewed` | Documented EmailEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-027 | `static_reviewed` | Documented EmailEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-028 | `static_reviewed` | Documented EmailAttachmentInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-029 | `static_reviewed` | Documented EmailUrlInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-030 | `static_reviewed` | Documented EmailPostDeliveryEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-031 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-032 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-033 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-034 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-035 | `static_reviewed` | Documented DeviceProcessEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-036 | `static_reviewed` | Documented DeviceFileEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-037 | `static_reviewed` | Documented DeviceProcessEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-038 | `static_reviewed` | Documented DeviceNetworkEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-039 | `static_reviewed` | Documented EmailEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-040 | `static_reviewed` | Documented DeviceProcessEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+
 Add one row per published query (including threat-pack queries for this platform). The query header must match its status here. Record evidence without tenant identifiers, real user/device inputs or raw results. Status definitions: [query authoring conventions](../../../docs/QUERY_TEMPLATE.md#validation-and-lifecycle).
 
 ## Validation procedure
@@ -35,7 +56,7 @@ Add one row per published query (including threat-pack queries for this platform
 4. Exercise positive/negative matches, unchanged/empty required inputs, invalid intervals, missing/denied telemetry, join behavior and limits as applicable. Record expected vs observed outcomes with synthetic values and protect evidence outside Git.
 5. Update header and validation entry together; do not claim tested from static review alone. Revisit after material query, schema or intelligence changes.
 
-No runtime environment was used for the foundation or Package 1. The illustrative template is not a published query and is not included in query counts.
+No runtime environment was used for the foundation or Packages 1–2. The illustrative template is not a published query and is not included in query counts.
 
 ## Package 1 native test plan (pending)
 
@@ -50,3 +71,17 @@ No runtime environment was used for the foundation or Package 1. The illustrativ
 | All | Start-inclusive/end-exclusive boundaries; reversed interval; unchanged, empty and whitespace-only required inputs; missing/denied telemetry; query scope, editor time range and result caps. Record positive/negative outcomes and performance without customer data in Git. |
 
 Package 1 adds four recurring-query categories. README inventories and statistics are deferred to release consolidation. No configuration review files or Sentinel queries are modified. Static review is not proof of native syntax, tenant-specific availability, completeness or performance. Native incident inventory is not supplied by these alert queries.
+
+## Package 2 native test plan (pending)
+
+| IDs | Representative positive and negative cases |
+| --- | --- |
+| 021–025 | Exact FQDN vs short name, same filename on different devices, missing UPN and process name, port 1/65535 and invalid -1/0/65536, same remote destination with different protocols/actions, empty remote IP and URL, repeated event rows. |
+| 026–030 | FROM vs envelope sender, aliases and expanded recipients, valid SHA256 vs malformed hash and missing field, exact URL case, known network ID vs InternetMessageId, multiple recipients/actions, failed vs successful remediation. |
+| 031–032, 034 | Multiple snapshots, newest onboarding status, missing state, tied timestamps, empty device IDs, old records and cutoff equality, merged IDs, no observed device in window. |
+| 033 | Known expected ID with recent snapshot, stale or absent ID, duplicates, empty/placeholder list, mixed valid and placeholder items, renamed/merged IDs, invalid recent window; independently confirm access and DeviceInfo population. |
+| 035 | Active and idle devices, no records in interval, multiple process events, renamed IDs, confirm no heartbeat or offline inference. |
+| 036–040 | All populated, partly populated and all-empty fields, overlapping missing counts, action/direction grouping, local/service accounts, no rows, expected percentage denominator and rounding. |
+| All | Start-inclusive/end-exclusive boundaries; reversed interval; unchanged/empty/whitespace-only required inputs where applicable; missing/denied telemetry; query scope, editor time range and result caps. Record expected vs observed outcomes and performance without customer data in Git. |
+
+Package 2 adds 20 recurring queries (021–040). Public native Advanced Hunting schemas were reviewed on 2026-12-14. No parser, fixture, live tenant or performance tests were run. Device snapshot and event activity are not authoritative heartbeat checks. Validate health observations against independent inventory and telemetry. README updates are deferred to release consolidation.
