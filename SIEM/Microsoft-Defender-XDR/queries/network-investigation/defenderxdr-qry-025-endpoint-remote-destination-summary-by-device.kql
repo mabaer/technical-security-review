@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-025
+// Title: Endpoint Remote Destination Summary by Device
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: network-investigation
+// Purpose: Summarize remote destinations observed for a selected device.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint and relevant endpoint telemetry.
+// Inputs: p_DeviceName (required string; exact case-insensitive FQDN); p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One row per device ID/name, recorded destination, port, protocol and action combination.
+// Limitations: Counts event rows, not unique connections or traffic volume; exact recorded destination values, no URL or IP normalization. Excludes records with both remote IP and URL empty. Events include related activity and unsuccessful attempts; action type must be interpreted using the tenant schema. Not a packet capture or proof of a successful connection. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table
+// Parameters
+let p_DeviceName = "REPLACE_WITH_DEVICE";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+DeviceNetworkEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(trim(@"\s+", p_DeviceName)) and p_DeviceName != "REPLACE_WITH_DEVICE"
+| where DeviceName =~ p_DeviceName
+| where isnotempty(RemoteIP) or isnotempty(RemoteUrl)
+| summarize EventRows = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp) by DeviceId, DeviceName, RemoteIP, RemoteUrl, RemotePort, Protocol, ActionType
+| order by EventRows desc

@@ -1,0 +1,25 @@
+// ID: DEFENDERXDR-QRY-040
+// Title: Endpoint Process Account Identifier Availability
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: data-quality
+// Purpose: Measure process-subject account identifier availability by recorded action type.
+// Tables: DeviceProcessEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint and relevant endpoint telemetry.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Per-action event row counts and missing account identifier counts/percentage.
+// Limitations: Subject process account fields only, not initiating process account fields. Local/service accounts may legitimately lack UPN or Entra ID; missing values are not proof of sensor faults. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+DeviceProcessEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| summarize EventRows = count(), MissingUPN = countif(isempty(AccountUpn)), MissingSID = countif(isempty(AccountSid)), MissingObjectId = countif(isempty(AccountObjectId)), MissingAllThree = countif(isempty(AccountUpn) and isempty(AccountSid) and isempty(AccountObjectId)) by ActionType
+| extend MissingAllThreePct = round(100.0 * MissingAllThree / EventRows, 2)
+| order by EventRows desc

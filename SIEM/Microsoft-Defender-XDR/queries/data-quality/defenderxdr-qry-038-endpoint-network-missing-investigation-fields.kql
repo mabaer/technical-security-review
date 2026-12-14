@@ -1,0 +1,25 @@
+// ID: DEFENDERXDR-QRY-038
+// Title: Endpoint Network Missing Investigation Fields
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: data-quality
+// Purpose: Measure availability of key fields for network investigations by action type.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint and relevant endpoint telemetry.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Per-action event row counts and missing-field counts, including percentage missing both remote IP and URL.
+// Limitations: Fields can legitimately be absent depending on action, protocol and account type; counts overlap and do not establish ingestion defects. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+DeviceNetworkEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| summarize EventRows = count(), MissingDeviceId = countif(isempty(DeviceId)), MissingRemoteDestination = countif(isempty(RemoteIP) and isempty(RemoteUrl)), MissingProcessName = countif(isempty(InitiatingProcessFileName)), MissingInitiatingUPN = countif(isempty(InitiatingProcessAccountUpn)) by ActionType
+| extend MissingDestinationPct = round(100.0 * MissingRemoteDestination / EventRows, 2)
+| order by EventRows desc

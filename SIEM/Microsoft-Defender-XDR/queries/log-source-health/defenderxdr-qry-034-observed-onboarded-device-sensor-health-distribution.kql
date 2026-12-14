@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-034
+// Title: Observed Onboarded Device Sensor Health Distribution
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: log-source-health
+// Purpose: Summarize reported sensor states for latest observed onboarded device IDs.
+// Tables: DeviceInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. DeviceInfo records from applicable Defender services; MDE onboarding and sensor fields require applicable endpoint telemetry.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 14d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Counts of latest observed onboarded device IDs by OS platform and reported sensor state.
+// Limitations: Missing state is separate from known states, which are kept verbatim. Counts are not a fleet-wide sensor health percentage. Latest observed record per DeviceId inside the window, not an authoritative inventory or live heartbeat; ties may select either snapshot. Merged/reassigned device IDs are not resolved. Devices absent throughout the window are not included. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table
+// Parameters
+let p_StartTime = ago(14d);
+let p_EndTime = now();
+// Query
+DeviceInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(DeviceId)
+| summarize arg_max(Timestamp, DeviceName, OSPlatform, OnboardingStatus, SensorHealthState, ClientVersion) by DeviceId
+| where OnboardingStatus =~ "Onboarded"
+| extend ReportedSensorState = iff(isempty(SensorHealthState), "<missing>", SensorHealthState)
+| summarize ObservedDeviceIds = count() by OSPlatform, ReportedSensorState
+| order by ObservedDeviceIds desc

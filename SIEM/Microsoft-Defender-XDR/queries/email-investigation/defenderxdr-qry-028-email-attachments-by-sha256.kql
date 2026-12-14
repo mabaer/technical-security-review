@@ -1,0 +1,27 @@
+// ID: DEFENDERXDR-QRY-028
+// Title: Email Attachments by SHA256
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: email-investigation
+// Purpose: Find attachment records for a known SHA256 hash.
+// Tables: EmailAttachmentInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Office 365 and email telemetry.
+// Inputs: p_SHA256 (required string; exactly 64 hexadecimal characters); p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Matching attachment records and associated network message IDs.
+// Limitations: SHA256 can be missing; the public schema lists SHA256 but does not consistently list a SHA1 column, so this query does not assume SHA1 availability. No attachment content or download. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailattachmentinfo-table
+// Parameters
+let p_SHA256 = "REPLACE_WITH_SHA256";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+EmailAttachmentInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where p_SHA256 matches regex @"^[0-9a-fA-F]{64}$"
+| where SHA256 =~ p_SHA256
+| project Timestamp, NetworkMessageId, SenderFromAddress, RecipientEmailAddress, FileName, FileType, FileSize, SHA256
+| order by Timestamp desc

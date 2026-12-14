@@ -1,0 +1,27 @@
+// ID: DEFENDERXDR-QRY-026
+// Title: Email Events by Sender
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: email-investigation
+// Purpose: Find messages with a matching visible or envelope sender.
+// Tables: EmailEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Office 365 and email telemetry.
+// Inputs: p_SenderAddress (required string; exact case-insensitive comparison); p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Matching email processing records.
+// Limitations: Matches either FROM or MAIL FROM; these are not proof of authenticated sender identity. No alias expansion or message content. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailevents-table
+// Parameters
+let p_SenderAddress = "REPLACE_WITH_SENDER";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+EmailEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(trim(@"\s+", p_SenderAddress)) and p_SenderAddress != "REPLACE_WITH_SENDER"
+| where SenderFromAddress =~ p_SenderAddress or SenderMailFromAddress =~ p_SenderAddress
+| project Timestamp, NetworkMessageId, InternetMessageId, SenderFromAddress, SenderMailFromAddress, RecipientEmailAddress, EmailDirection, DeliveryAction, DeliveryLocation, ThreatTypes, AttachmentCount, UrlCount
+| order by Timestamp desc

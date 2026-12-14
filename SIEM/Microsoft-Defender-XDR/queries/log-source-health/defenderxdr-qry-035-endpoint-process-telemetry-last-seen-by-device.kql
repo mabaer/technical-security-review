@@ -1,0 +1,25 @@
+// ID: DEFENDERXDR-QRY-035
+// Title: Endpoint Process Telemetry Last Seen by Device
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: log-source-health
+// Purpose: Review first and last observed process event timestamps by device ID.
+// Tables: DeviceProcessEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint and relevant endpoint telemetry.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 7d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One row per observed device ID with process event timestamp bounds and event row count.
+// Limitations: Process activity is not a periodic heartbeat; idle devices or absent events do not prove sensor failure. Devices with no events in the window are absent; merged IDs not resolved. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+DeviceProcessEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(DeviceId)
+| summarize FirstObservedEvent = min(Timestamp), LastObservedEvent = max(Timestamp), EventRows = count() by DeviceId
+| order by LastObservedEvent asc

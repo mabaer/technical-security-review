@@ -1,0 +1,25 @@
+// ID: DEFENDERXDR-QRY-036
+// Title: Endpoint File Event Hash Availability
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: data-quality
+// Purpose: Measure nonempty event-subject hash field availability by recorded action type.
+// Tables: DeviceFileEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint and relevant endpoint telemetry.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Per-action event row counts and percentages with each subject hash present or all absent.
+// Limitations: Counts field presence, not valid hash format or unique files. Hash populations overlap; percentages need not sum to 100. SHA256 frequently absent by design; action types vary in expected field population. Does not inspect initiating process hashes. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefileevents-table
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+DeviceFileEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| summarize EventRows = count(), SHA1Present = countif(isnotempty(SHA1)), SHA256Present = countif(isnotempty(SHA256)), MD5Present = countif(isnotempty(MD5)), NoHash = countif(isempty(SHA1) and isempty(SHA256) and isempty(MD5)) by ActionType
+| extend SHA1Pct = round(100.0 * SHA1Present / EventRows, 2), SHA256Pct = round(100.0 * SHA256Present / EventRows, 2), MD5Pct = round(100.0 * MD5Present / EventRows, 2), NoHashPct = round(100.0 * NoHash / EventRows, 2)
+| order by EventRows desc

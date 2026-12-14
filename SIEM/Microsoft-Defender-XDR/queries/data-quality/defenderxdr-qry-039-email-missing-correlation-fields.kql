@@ -1,0 +1,25 @@
+// ID: DEFENDERXDR-QRY-039
+// Title: Email Missing Correlation Fields
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: data-quality
+// Purpose: Measure availability of message and recipient correlation fields.
+// Tables: EmailEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Office 365 and email telemetry.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Per-direction email processing row counts and missing-key counts; percentage missing network ID or recipient.
+// Limitations: Counts rows, not distinct messages; InternetMessageId is sender-system assigned and not interchangeable with NetworkMessageId. Missing keys may be expected for some processing records; no cross-table join completeness claim. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailevents-table
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+EmailEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| summarize EventRows = count(), MissingNetworkMessageId = countif(isempty(NetworkMessageId)), MissingInternetMessageId = countif(isempty(InternetMessageId)), MissingRecipient = countif(isempty(RecipientEmailAddress)), MissingNetworkIdOrRecipient = countif(isempty(NetworkMessageId) or isempty(RecipientEmailAddress)) by EmailDirection
+| extend MissingCorrelationPct = round(100.0 * MissingNetworkIdOrRecipient / EventRows, 2)
+| order by EventRows desc

@@ -1,0 +1,27 @@
+// ID: DEFENDERXDR-QRY-030
+// Title: Email Post-Delivery Events by Message ID
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: email-investigation
+// Purpose: Trace recorded post-delivery actions for a known Microsoft 365 network message ID.
+// Tables: EmailPostDeliveryEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Office 365 and email telemetry.
+// Inputs: p_NetworkMessageId (required string; exact recorded Microsoft 365 network message ID); p_StartTime and p_EndTime (optional datetime; last 7d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Matching action records by recipient, including result and trigger.
+// Limitations: Exact case-sensitive NetworkMessageId, not InternetMessageId. A remediation attempt is not proof of success; evaluate ActionResult. No complete mailbox state or action execution. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailpostdeliveryevents-table
+// Parameters
+let p_NetworkMessageId = "REPLACE_WITH_MESSAGE_ID";
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+EmailPostDeliveryEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(trim(@"\s+", p_NetworkMessageId)) and p_NetworkMessageId != "REPLACE_WITH_MESSAGE_ID"
+| where NetworkMessageId == p_NetworkMessageId
+| project Timestamp, NetworkMessageId, InternetMessageId, RecipientEmailAddress, Action, ActionType, ActionTrigger, ActionResult, DeliveryLocation, ThreatTypes
+| order by Timestamp desc

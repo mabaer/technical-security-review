@@ -1,0 +1,26 @@
+// ID: DEFENDERXDR-QRY-031
+// Title: Latest Observed Device Snapshots
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: log-source-health
+// Purpose: Review the most recent available device records.
+// Tables: DeviceInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. DeviceInfo records from applicable Defender services; MDE onboarding and sensor fields require applicable endpoint telemetry.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 14d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One latest observed snapshot per recorded nonempty device ID.
+// Limitations: Latest observed record per DeviceId inside the window, not an authoritative inventory or live heartbeat; ties may select either snapshot. Merged/reassigned device IDs are not resolved. Devices absent throughout the window are not included. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table
+// Parameters
+let p_StartTime = ago(14d);
+let p_EndTime = now();
+// Query
+DeviceInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(DeviceId)
+| summarize arg_max(Timestamp, DeviceName, OSPlatform, OnboardingStatus, SensorHealthState, ClientVersion) by DeviceId
+| project DeviceId, DeviceName, OSPlatform, OnboardingStatus, SensorHealthState, ClientVersion, LastRecorded = Timestamp
+| order by LastRecorded asc

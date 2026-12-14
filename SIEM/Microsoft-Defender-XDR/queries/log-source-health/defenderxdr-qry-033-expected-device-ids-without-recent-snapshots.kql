@@ -1,0 +1,39 @@
+// ID: DEFENDERXDR-QRY-033
+// Title: Expected Device IDs Without Recent Snapshots
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: log-source-health
+// Purpose: Compare analyst-provided expected device IDs against observed recent device records.
+// Tables: DeviceInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. DeviceInfo records from applicable Defender services; MDE onboarding and sensor fields require applicable endpoint telemetry.
+// Inputs: p_ExpectedDeviceIds (required dynamic array of exact recorded Defender DeviceId strings; replace placeholder); p_RecentWindow (optional positive timespan; default 24h; at most search window); p_StartTime and p_EndTime (optional datetime; last 14d by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Expected device IDs with no observed DeviceInfo record in the recent window.
+// Limitations: Only exact Defender DeviceId strings, not names or Entra IDs; no merged ID resolution. Empty/placeholder items are discarded. Incomplete inventory, RBAC, missing source or retention can produce apparent gaps; verify DeviceInfo is available and populated independently. Not proof that devices are offline. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table
+// Parameters
+let p_ExpectedDeviceIds = dynamic(["REPLACE_WITH_DEVICE_ID"]);
+let p_RecentWindow = 24h;
+let p_StartTime = ago(14d);
+let p_EndTime = now();
+// Query
+let expected = print IDs = p_ExpectedDeviceIds
+| mv-expand ID = IDs to typeof(string)
+| where isnotempty(trim(@"\s+", ID)) and ID != "REPLACE_WITH_DEVICE_ID"
+| distinct DeviceId = ID;
+let observed = DeviceInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where p_RecentWindow > 0s and p_RecentWindow <= (p_EndTime - p_StartTime)
+| where Timestamp >= p_EndTime - p_RecentWindow
+| where DeviceId in (expected)
+| summarize LastRecorded = max(Timestamp) by DeviceId;
+expected
+| where p_StartTime < p_EndTime
+| where p_RecentWindow > 0s and p_RecentWindow <= (p_EndTime - p_StartTime)
+| join kind=leftanti observed on DeviceId
+| extend RecentWindowStart = p_EndTime - p_RecentWindow, RecentWindowEnd = p_EndTime
+| project DeviceId, RecentWindowStart, RecentWindowEnd
+| order by DeviceId asc

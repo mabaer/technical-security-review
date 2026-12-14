@@ -1,0 +1,27 @@
+// ID: DEFENDERXDR-QRY-029
+// Title: Email URLs by Exact URL
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: email-investigation
+// Purpose: Find email URL records matching a supplied URL.
+// Tables: EmailUrlInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Office 365 and email telemetry.
+// Inputs: p_URL (required string; exact case-sensitive recorded URL); p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Matching URL records and associated network message IDs.
+// Limitations: Exact case-sensitive URL text; no canonicalization, redirect expansion or domain matching. Presence does not mean a recipient clicked. URLs may contain sensitive tokens. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-emailurlinfo-table
+// Parameters
+let p_URL = "REPLACE_WITH_URL";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+EmailUrlInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(trim(@"\s+", p_URL)) and p_URL != "REPLACE_WITH_URL"
+| where Url == p_URL
+| project Timestamp, NetworkMessageId, Url, UrlDomain, UrlLocation
+| order by Timestamp desc

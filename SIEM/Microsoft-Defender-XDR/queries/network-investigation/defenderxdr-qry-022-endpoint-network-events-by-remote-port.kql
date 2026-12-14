@@ -1,0 +1,27 @@
+// ID: DEFENDERXDR-QRY-022
+// Title: Endpoint Network Events by Remote Port
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: network-investigation
+// Purpose: Find network events for a selected remote port.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint and relevant endpoint telemetry.
+// Inputs: p_RemotePort (required integer; 1–65535; replace -1); p_StartTime and p_EndTime (optional datetime; last 24h by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Matching network event rows.
+// Limitations: Matches remote, not local, port; port alone does not establish protocol or application. Events include related activity and unsuccessful attempts; action type must be interpreted using the tenant schema. Not a packet capture or proof of a successful connection. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table
+// Parameters
+let p_RemotePort = -1;
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+DeviceNetworkEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where p_RemotePort between (1 .. 65535)
+| where RemotePort == p_RemotePort
+| project Timestamp, DeviceId, DeviceName, ActionType, LocalIP, LocalPort, RemoteIP, RemotePort, RemoteUrl, Protocol, InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime, InitiatingProcessAccountUpn
+| order by Timestamp desc
