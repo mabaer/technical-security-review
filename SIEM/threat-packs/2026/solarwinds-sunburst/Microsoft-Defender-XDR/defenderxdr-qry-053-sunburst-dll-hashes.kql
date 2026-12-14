@@ -1,0 +1,44 @@
+// ID: DEFENDERXDR-QRY-053
+// Title: SUNBURST Published DLL Hashes in File Events
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Native Defender XDR Advanced Hunting (authorized scope)
+// Category: ioc-search
+// Threat-Pack: solarwinds-sunburst
+// Purpose: Find recorded file events matching 17 published malicious SolarWinds DLL SHA256 values.
+// Tables: DeviceFileEvents
+// Prerequisites: Defender for Endpoint telemetry, available in native Advanced Hunting; authorized table access and retention.
+// Inputs: No required inputs; fixed historical SHA256 list from MSRC. Optional UTC p_StartTime/p_EndTime.
+// Time: Timestamp; last 7 days by default; inclusive start, exclusive end. Historical searches require retained data and adjusted editor range.
+// Output: Matching file event rows with SHA256.
+// Limitations: Exact case-insensitive SHA256; does not rely on filename. Missing SHA256, variants and unobserved file activity are missed; excludes two October 2019 anomalous files that MSRC says did not contain active malicious code. File match is not execution evidence. Archived intelligence; review source and pack lifecycle before use. No match does not establish absence. Results may be limited by access, retention and engine caps.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefileevents-table; https://www.microsoft.com/en-us/msrc/blog/2020/12/customer-guidance-on-recent-nation-state-cyber-attacks
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+DeviceFileEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+ | where SHA256 in~ (
+    "e0b9eda35f01c1540134aba9195e7e6393286dde3e001fce36fb661cc346b91d",
+    "a58d02465e26bdd3a839fd90e4b317eece431d28cab203bbdde569e11247d9e2",
+    "32519b85c0b422e4656de6e6c41878e95fd95026267daab4215ee59c107d6c77",
+    "dab758bf98d9b36fa057a66cd0284737abf89857b73ca89280267ee7caf62f3b",
+    "eb6fab5a2964c5817fb239a7a5079cabca0a00464fb3e07155f28b0a57a2c0ed",
+    "c09040d35630d75dfef0f804f320f8b3d16a481071076918e9b236a321c1ea77",
+    "ffdbdd460420972fd2926a7f460c198523480bc6279dd6cca177230db18748e8",
+    "b8a05cc492f70ffa4adcd446b693d5aa2b71dc4fa2bf5022bf60d7b13884f666",
+    "20e35055113dac104d2bb02d4e7e33413fae0e5a426e0eea0dfd2c1dce692fd9",
+    "0f5d7e6dfdd62c83eb096ba193b5ae394001bac036745495674156ead6557589",
+    "cc082d21b9e880ceb6c96db1c48a0375aaf06a5f444cb0144b70e01dc69048e6",
+    "ac1b2b89e60707a20e9eb1ca480bc3410ead40643b386d624c5d21b47c02917c",
+    "019085a76ba7126fff22770d71bd901c325fc68ac55aa743327984e89f4b0134",
+    "ce77d116a074dab7a22a0fd4f2c1ab475f16eec42e1ded3c0b0aa8211fe858d6",
+    "2b3445e42d64c85a5475bdbc88a50ba8c013febb53ea97119a11604b7595e53d",
+    "92bd1c3d2a11fc4aba2735d9547bd0261560fb20f36a0e7ca2f2d451f1b62690",
+    "a3efbc07068606ba1c19a7ef21f4de15d15b41ef680832d7bcba485143668f2d"
+)
+| project Timestamp, DeviceId, DeviceName, ActionType, FileName, FolderPath, SHA256, InitiatingProcessFileName
+| order by Timestamp desc

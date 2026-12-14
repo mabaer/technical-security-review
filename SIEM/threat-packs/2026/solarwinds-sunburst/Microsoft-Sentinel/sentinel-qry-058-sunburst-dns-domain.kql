@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-058
+// Title: SUNBURST Domain in DNS Events
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics workspace (authorized Sentinel workspace)
+// Category: ioc-search
+// Threat-Pack: solarwinds-sunburst
+// Purpose: Find observed DNS names equal to or below the published historical SUNBURST coordinator domain.
+// Tables: DnsEvents
+// Prerequisites: Populated DnsEvents records with query names; verify data source and retention independently; authorized workspace access.
+// Inputs: No required inputs; fixed historical domain. Optional UTC p_StartTime/p_EndTime.
+// Time: TimeGenerated; last 7 days by default; inclusive start, exclusive end. Historical searches require retained data and adjusted editor range.
+// Output: Matching DNS event rows; no assumed resolution success.
+// Limitations: Root or dot-delimited subdomain only; trailing dots removed. DNS logging may be incomplete; domain was sinkholed in 2020; benign research and sinkhole traffic are possible. Archived intelligence; review source and pack lifecycle before use. No match does not establish absence. Results may be limited by access, retention and engine caps.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/dnsevents; https://www.microsoft.com/en-us/msrc/blog/2020/12/customer-guidance-on-recent-nation-state-cyber-attacks; https://cloud.google.com/blog/topics/threat-intelligence/sunburst-additional-technical-details
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+DnsEvents
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| extend MatchedHost = tolower(trim_end(@"\.+", Name))
+| where MatchedHost == "avsvmcloud.com" or MatchedHost endswith_cs ".avsvmcloud.com"
+| project TimeGenerated, Computer, ClientIP, Name, MatchedHost, QueryType, ResultCode
+| order by TimeGenerated desc

@@ -1,0 +1,29 @@
+// ID: DEFENDERXDR-QRY-052
+// Title: SUNBURST Domain in Endpoint Network Events
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Native Defender XDR Advanced Hunting (authorized scope)
+// Category: ioc-search
+// Threat-Pack: solarwinds-sunburst
+// Purpose: Find endpoint network records whose destination host matches the historical SUNBURST coordinator domain.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Defender for Endpoint telemetry, available in native Advanced Hunting; authorized table access and retention.
+// Inputs: No required inputs; fixed historical domain. Optional UTC p_StartTime/p_EndTime.
+// Time: Timestamp; last 7 days by default; inclusive start, exclusive end. Historical searches require retained data and adjusted editor range.
+// Output: Matching network event rows; normalized hostname and destination metadata.
+// Limitations: Root or dot-delimited subdomain only; handles ordinary full URLs and bare hostnames; malformed URLs and IP-only events may be missed. Not a complete DNS search; domain sinkholed in 2020; no inference of successful connection. Archived intelligence; review source and pack lifecycle before use. No match does not establish absence. Results may be limited by access, retention and engine caps.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table; https://www.microsoft.com/en-us/msrc/blog/2020/12/customer-guidance-on-recent-nation-state-cyber-attacks; https://cloud.google.com/blog/topics/threat-intelligence/sunburst-additional-technical-details
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+DeviceNetworkEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(RemoteUrl)
+| extend UrlForParsing = iff(RemoteUrl contains "://", RemoteUrl, strcat("https://", RemoteUrl))
+| extend MatchedHost = tolower(trim_end(@"\.+", tostring(parse_url(UrlForParsing).Host)))
+| where MatchedHost == "avsvmcloud.com" or MatchedHost endswith_cs ".avsvmcloud.com"
+| project Timestamp, DeviceId, DeviceName, ActionType, MatchedHost, RemoteIP, RemotePort, InitiatingProcessFileName
+| order by Timestamp desc

@@ -1,0 +1,32 @@
+// ID: SENTINEL-QRY-062
+// Title: WannaCry Published SHA1 in Process Events
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics workspace (authorized Sentinel workspace)
+// Category: ioc-search
+// Threat-Pack: wannacry
+// Purpose: Find process events matching the five SHA1 values in Microsoft Security Intelligence sample analysis.
+// Tables: DeviceProcessEvents
+// Prerequisites: Defender for Endpoint telemetry, streamed into the selected Sentinel workspace; authorized table access and retention.
+// Inputs: No required inputs; fixed historical SHA1 list. Optional UTC p_StartTime/p_EndTime.
+// Time: TimeGenerated; last 7 days by default; inclusive start, exclusive end. Historical searches require retained data and adjusted editor range.
+// Output: Matching process events with SHA1 and action context.
+// Limitations: Exact case-insensitive SHA1 of the subject file, not initiating process; missing hashes or different samples are missed. Process event is not proof of encryption or propagation. Archived intelligence; review source and pack lifecycle before use. No match does not establish absence. Results may be limited by access, retention and engine caps.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents; https://www.microsoft.com/en-us/wdsi/threats/malware-encyclopedia-description?Name=Ransom%3AWin32%2FWannaCrypt&bc7d4b87-6a70-4399-aa61-382cf282dd03=True
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+DeviceProcessEvents
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where SHA1 in~ (
+    "51e4307093f8ca8854359c0ac882ddca427a813c",
+    "5ff465afaabcbf0150d1a3ab2c2e74f3a4426467",
+    "bd44d0ab543bf814d93b719c24e90d8dd7111234",
+    "87420a2791d18dad3f18be436045280a4cc16fc4",
+    "e889544aff85ffaf8b0d0da705105dee7c97fe26"
+)
+| project TimeGenerated, DeviceId, DeviceName, ActionType, FileName, FolderPath, SHA1, InitiatingProcessFileName
+| order by TimeGenerated desc
