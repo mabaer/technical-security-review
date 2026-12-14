@@ -84,7 +84,8 @@ if ($PSBoundParameters.ContainsKey('MaxChildren') -and (-not $explicit -or 'WIN-
 }
 
 # Resolve known scripts relative to this file (not the caller's working directory).
-# The modules are trusted repository code. Inspect parameter metadata, never dot-source them.
+# The modules are trusted repository code. Inspect parameter metadata and invoke
+# their offline inventory switch; never dot-source them.
 $plan = @()
 foreach ($code in $selectedModules) {
     $name = $modules[$code]
@@ -98,6 +99,21 @@ foreach ($code in $selectedModules) {
     $sets = @($parameter.Attributes | Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] })
     if ($sets.Count -ne 1 -or $sets[0].ValidValues.Count -eq 0) { throw "Module '$name' has no usable CheckId ValidateSet." }
     $supportedIds = @($sets[0].ValidValues)
+    if (-not $command.Parameters.ContainsKey('ListChecks')) { throw "Module '$name' has no offline inventory switch." }
+    $inventory = @(& $scriptPath -ListChecks -ErrorAction Stop)
+    $inventoryIds = @{}
+    $defaultIds = @()
+    foreach ($row in $inventory) {
+        if ($null -eq $row -or $row.CheckId -isnot [string] -or $row.Mode -isnot [string] -or
+            $row.CheckId -notmatch "^WIN-$code-[0-9]{3}$" -or $row.CheckId -notin $supportedIds -or
+            $inventoryIds.ContainsKey($row.CheckId) -or $row.Mode -cnotin @('Default','Opt-in')) {
+            throw "Invalid or duplicate inventory row from '$name'."
+        }
+        $inventoryIds[$row.CheckId] = $true
+        if ($row.Mode -ceq 'Default') { $defaultIds += $row.CheckId }
+    }
+    if ($inventoryIds.Count -ne $supportedIds.Count) { throw "Incomplete inventory from '$name'." }
+    $expectedIds = $defaultIds
     $invoke = @{ ErrorAction = 'Stop' }
     if ($explicit) {
         $ids = @($byModule[$code])
@@ -105,13 +121,14 @@ foreach ($code in $selectedModules) {
             if ($id -notin $supportedIds) { throw "Unknown or manual-only check: $id (see checks/$name.md)." }
         }
         $invoke.CheckId = $ids
+        $expectedIds = $ids
     }
     if ($code -eq 'PWD' -and $adSelected) { $invoke.Domain = $Domain }
     if ($code -eq 'FS') {
         $invoke.Path = $Path
         if ($PSBoundParameters.ContainsKey('MaxChildren')) { $invoke.MaxChildren = $MaxChildren }
     }
-    $plan += [pscustomobject]@{ Name = $name; ScriptPath = $scriptPath; Arguments = $invoke; SupportedIds = $supportedIds }
+    $plan += [pscustomobject]@{ Name = $name; ScriptPath = $scriptPath; Arguments = $invoke; ExpectedIds = @($expectedIds) }
 }
 
 # Keep the original module result objects intact. Diagnostics from the orchestrator
@@ -129,8 +146,11 @@ foreach ($entry in $plan) {
                 throw "Unexpected success-stream output from '$($entry.Name)'."
             }
             $id = [string]$row.CheckId
-            if ($id -notin $entry.SupportedIds -or ($explicit -and $id -notin $invoke.CheckId) -or $seen.ContainsKey($id)) {
+            if ($row.CheckId -isnot [string] -or $id -notin $entry.ExpectedIds -or $seen.ContainsKey($id)) {
                 throw "Unexpected or duplicate check result '$id' from '$($entry.Name)'."
+            }
+            if ($row.CollectionStatus -isnot [string] -or $row.CollectionStatus -cnotin @('collected','not_applicable','partial','not_supported','access_denied','error')) {
+                throw "Invalid collection status for '$id' from '$($entry.Name)'."
             }
             $seen[$id] = $true
             $row
@@ -139,12 +159,8 @@ foreach ($entry in $plan) {
     if ($null -ne $failure) {
         Write-Error -Message "Module '$($entry.Name)' failed: $($failure.Exception.Message)" -ErrorId TsrModuleFailure -Category OperationStopped -ErrorAction Continue
     }
-    if ($explicit) {
-        $missing = @($invoke.CheckId | Where-Object { -not $seen.ContainsKey($_) })
-        if ($missing.Count -gt 0) {
-            Write-Error -Message "Module '$($entry.Name)' returned no result for: $($missing -join ', ')." -ErrorId TsrMissingResults -Category InvalidResult -ErrorAction Continue
-        }
-    } elseif ($seen.Count -eq 0 -and $null -eq $failure) {
-        Write-Error -Message "Module '$($entry.Name)' returned no check results." -ErrorId TsrMissingResults -Category InvalidResult -ErrorAction Continue
+    $missing = @($entry.ExpectedIds | Where-Object { -not $seen.ContainsKey($_) })
+    if ($missing.Count -gt 0) {
+        Write-Error -Message "Module '$($entry.Name)' returned no result for: $($missing -join ', ')." -ErrorId TsrMissingResults -Category InvalidResult -ErrorAction Continue
     }
 }
