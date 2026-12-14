@@ -1,6 +1,6 @@
 # SAP AS ABAP Security Review
 
-Configuration and observational evidence for authorized SAP AS ABAP assessments. This collection targets classic SAP NetWeaver AS ABAP 7.52 and ABAP Platform-based on-premises deployments, including SAP S/4HANA. Private edition is conditional on customer access and contractual scope. **Draft / static review only; SAP GUI navigation and live system validation remain pending.** See [VALIDATION.md](VALIDATION.md).
+Configuration and observational evidence for authorized SAP AS ABAP assessments. This collection targets classic SAP NetWeaver AS ABAP 7.52 and ABAP Platform-based on-premises deployments, including SAP S/4HANA. Private edition is conditional on customer access and contractual scope. **Implemented for v0.1.0 preview; static review only; SAP GUI navigation and live system validation remain pending.** See [VALIDATION.md](VALIDATION.md).
 
 All checks are manual-only. Use existing authorized SAP GUI display access or existing sanitized owner evidence. No scanner, exploit toolkit, remediation tool, compliance verdict or automated collector is provided.
 
