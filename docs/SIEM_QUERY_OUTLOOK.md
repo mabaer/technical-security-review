@@ -1,6 +1,6 @@
 # SIEM Query Collection — Outlook
 
-Status: [Operational Query Collection foundation](../SIEM/README.md#operational-query-collection) established; no query content published. The [Sentinel configuration review](../SIEM/Microsoft-Sentinel/README.md) is implemented separately (native validation pending).
+Status: [Operational Query Collection foundation](../SIEM/README.md#operational-query-collection) established; Sentinel package 1 implemented (20 queries; native execution pending). The [Sentinel configuration review](../SIEM/Microsoft-Sentinel/README.md) is implemented separately (native validation pending).
 
 ## Purpose
 
@@ -11,7 +11,7 @@ Maintain a practical reference of recurring operational queries used in SOC oper
 | Phase | Scope | Status |
 | --- | --- | --- |
 | Foundation | Shared format, platform navigation, validation and threat-pack conventions | Established |
-| Sentinel package 1 | Alerts and incidents; IOC search; identity investigation; host investigation | Planned |
+| Sentinel package 1 | Alerts and incidents; IOC search; identity investigation; host investigation | Implemented; static review (20 queries) |
 | Sentinel package 2 | Network and email investigation; log source health; data ingestion | Planned |
 | Sentinel package 3 | Data quality; detection coverage; SOC metrics; inventory/validation consolidation | Planned |
 | Defender XDR | Platform-specific operational queries in applicable categories | Planned |
