@@ -27,9 +27,10 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | Microsoft 365 | Implemented (static review; native PowerShell and workload validation pending) | [Microsoft 365](Cloud/Microsoft-365/) |
 | Microsoft Azure | Implemented (static review; native PowerShell and Azure runtime validation pending) | [Azure](Cloud/Azure/) |
 | AWS | Implemented (static review and offline collector tests; native CLI and AWS runtime validation pending) | [AWS](Cloud/AWS/) |
-| SIEM Security Review & Operational Queries | Planned | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
+| Microsoft Sentinel | Implemented (static review; native PowerShell and Sentinel runtime validation pending) | [Microsoft Sentinel](SIEM/Microsoft-Sentinel/) |
+| Operational Query Collection | Planned (separate from configuration reviews) | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
 
-The twelve implemented platform collections contain 1,438 documented checks (621 automated, including opt-in, and 817 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, and the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure.
+The thirteen implemented platform collections contain 1,542 documented checks (635 automated, including opt-in, and 907 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure, and the [SIEM collection overview](SIEM/README.md) for Sentinel and the operational query roadmap.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
@@ -92,6 +93,8 @@ There is no universal entry point or shared runtime. Execution requirements depe
 - **Microsoft Azure:** [Azure README](Cloud/Azure/README.md) — subscription-scoped ARM and Resource Graph queries through Az.Accounts, domain scripts and optional `Cloud/Azure/collect-all.ps1`. Use an existing authorized commercial-cloud context and expected tenant and subscription GUIDs; opt-in checks require explicit IDs.
 
 - **AWS:** [AWS README](Cloud/AWS/README.md) — AWS CLI v2 domain scripts and optional `Cloud/AWS/collect-all.py` using Python. Use caller-established temporary environment credentials, one approved account and region, and an exact non-root principal ARN; opt-in checks require explicit IDs.
+
+- **Microsoft Sentinel:** [Sentinel README](SIEM/Microsoft-Sentinel/README.md) — workspace-scoped ARM configuration checks, domain scripts and optional `SIEM/Microsoft-Sentinel/collect-all.ps1`. Use an existing authorized AzureCloud context, expected tenant and subscription GUIDs and full workspace ARM resource ID; opt-ins require explicit IDs. Operational queries are separate.
 
 Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
