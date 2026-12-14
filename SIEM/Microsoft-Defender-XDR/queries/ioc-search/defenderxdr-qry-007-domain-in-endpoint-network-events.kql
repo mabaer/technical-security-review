@@ -1,0 +1,30 @@
+// ID: DEFENDERXDR-QRY-007
+// Title: Domain in Endpoint Network Events
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: ioc-search
+// Purpose: Domain in Endpoint Network Events.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint onboarded devices and relevant telemetry.
+// Inputs: p_Domain (required string; exact ASCII hostname; no wildcard or path); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Network records with matching normalized hostname.
+// Limitations: Exact hostname only, case-insensitive and trailing dots removed. No subdomain expansion, DNS resolution or IDN conversion; malformed/unavailable URLs may be missed. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table
+// Parameters
+let p_Domain = "REPLACE_WITH_DOMAIN";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_Domain)) and p_Domain != "REPLACE_WITH_DOMAIN" and p_Domain matches regex @"^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]\.?$";
+// Query
+DeviceNetworkEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid and isnotempty(RemoteUrl)
+| extend ParsedHost = tostring(parse_url(iff(RemoteUrl contains "://", RemoteUrl, strcat("https://", RemoteUrl))).Host)
+| extend NormalizedHost = tolower(trim_end(@"\.+", ParsedHost))
+| where isnotempty(NormalizedHost) and NormalizedHost == tolower(trim_end(@"\.+", p_Domain))
+| project Timestamp, DeviceId, DeviceName, ActionType, LocalIP, LocalPort, RemoteIP, RemotePort, RemoteUrl, Protocol, InitiatingProcessFileName, NormalizedHost
+| order by Timestamp desc

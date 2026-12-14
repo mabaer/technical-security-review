@@ -1,0 +1,26 @@
+// ID: DEFENDERXDR-QRY-005
+// Title: Recent Observed Alerts
+// Type: ready-to-run
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: alerts-and-incidents
+// Purpose: Recent Observed Alerts.
+// Tables: AlertInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Alert metadata.
+// Inputs: p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Latest observed metadata per nonempty AlertId.
+// Limitations: Not authoritative incident or alert inventory; alerts without records in interval are absent. Equal timestamps have unspecified tie resolution. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+AlertInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(AlertId)
+| summarize arg_max(Timestamp, *) by AlertId
+| project Timestamp, AlertId, Title, Severity, Category, ServiceSource, DetectionSource, AttackTechniques
+| order by Timestamp desc

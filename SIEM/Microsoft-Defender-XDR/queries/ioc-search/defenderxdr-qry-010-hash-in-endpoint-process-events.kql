@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-010
+// Title: Hash in Endpoint Process Events
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: ioc-search
+// Purpose: Hash in Endpoint Process Events.
+// Tables: DeviceProcessEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint onboarded devices and relevant telemetry.
+// Inputs: p_Hash (required string; MD5, SHA1 or SHA256 hex); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Matching file/process event records.
+// Limitations: Exact case-insensitive hash on the acted-on file, not initiating process. SHA256 is often absent; missing hashes cannot be matched. File event alone does not establish execution. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table
+// Parameters
+let p_Hash = "REPLACE_WITH_HASH";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_Hash)) and p_Hash != "REPLACE_WITH_HASH" and p_Hash matches regex @"^(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64})$";
+// Query
+DeviceProcessEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid
+| where (strlen(p_Hash) == 32 and MD5 =~ p_Hash) or (strlen(p_Hash) == 40 and SHA1 =~ p_Hash) or (strlen(p_Hash) == 64 and SHA256 =~ p_Hash)
+| project Timestamp, DeviceId, DeviceName, ActionType, FileName, FolderPath, MD5, SHA1, SHA256, InitiatingProcessFileName
+| order by Timestamp desc

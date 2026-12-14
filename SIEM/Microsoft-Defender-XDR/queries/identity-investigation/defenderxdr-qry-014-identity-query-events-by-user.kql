@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-014
+// Title: Identity Query Events by User
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: identity-investigation
+// Purpose: Identity Query Events by User.
+// Tables: IdentityQueryEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Defender for Identity or supported connected identity query telemetry.
+// Inputs: p_UserPrincipalName (required string; full UPN, e.g. analyst@example.invalid); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Observed identity query event records.
+// Limitations: Exact initiating UPN; excludes raw query text and AdditionalFields. Not all directory queries are necessarily captured. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityqueryevents-table
+// Parameters
+let p_UserPrincipalName = "REPLACE_WITH_USER";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_UserPrincipalName)) and p_UserPrincipalName != "REPLACE_WITH_USER";
+// Query
+IdentityQueryEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid
+| where AccountUpn =~ p_UserPrincipalName
+| project Timestamp, ActionType, AccountUpn, AccountObjectId, QueryTarget, Protocol, DeviceName, IPAddress, DestinationDeviceName, ReportId
+| order by Timestamp desc

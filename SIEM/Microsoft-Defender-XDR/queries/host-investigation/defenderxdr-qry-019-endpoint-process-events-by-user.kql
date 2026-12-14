@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-019
+// Title: Endpoint Process Events by User
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: host-investigation
+// Purpose: Endpoint Process Events by User.
+// Tables: DeviceProcessEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint onboarded devices and relevant telemetry.
+// Inputs: p_UserPrincipalName (required string; full UPN, e.g. analyst@example.invalid); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Observed process records for the created process account.
+// Limitations: Exact UPN on AccountUpn, not InitiatingProcessAccountUpn; local accounts or missing UPNs may be excluded. Command lines omitted. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table
+// Parameters
+let p_UserPrincipalName = "REPLACE_WITH_USER";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_UserPrincipalName)) and p_UserPrincipalName != "REPLACE_WITH_USER";
+// Query
+DeviceProcessEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid
+| where AccountUpn =~ p_UserPrincipalName
+| project Timestamp, DeviceId, DeviceName, ActionType, FileName, FolderPath, SHA1, SHA256, ProcessId, ProcessCreationTime, AccountUpn, AccountName, AccountDomain, InitiatingProcessFileName, InitiatingProcessId
+| order by Timestamp desc

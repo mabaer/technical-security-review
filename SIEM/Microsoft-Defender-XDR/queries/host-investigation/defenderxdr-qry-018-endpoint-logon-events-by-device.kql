@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-018
+// Title: Endpoint Logon Events by Device
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: host-investigation
+// Purpose: Endpoint Logon Events by Device.
+// Tables: DeviceLogonEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint onboarded devices and relevant telemetry.
+// Inputs: p_DeviceName (required string; full recorded FQDN, e.g. host.example.invalid); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Observed endpoint logon records.
+// Limitations: Exact recorded FQDN; ActionType indicates event semantics. Local logons can lack remote IP; not all operating systems have equivalent telemetry. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicelogonevents-table
+// Parameters
+let p_DeviceName = "REPLACE_WITH_DEVICE";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_DeviceName)) and p_DeviceName != "REPLACE_WITH_DEVICE";
+// Query
+DeviceLogonEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid
+| where DeviceName =~ p_DeviceName
+| project Timestamp, DeviceId, DeviceName, ActionType, LogonType, AccountDomain, AccountName, AccountSid, FailureReason, RemoteIP, RemoteDeviceName, IsLocalAdmin, LogonId
+| order by Timestamp desc

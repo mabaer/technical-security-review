@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-006
+// Title: IP in Endpoint Network Events
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: ioc-search
+// Purpose: IP in Endpoint Network Events.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Microsoft Defender for Endpoint onboarded devices and relevant telemetry.
+// Inputs: p_IPAddress (required string; exact recorded IP text; no CIDR); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Network records with matching local or remote IP.
+// Limitations: Exact textual IP comparison, no CIDR, no canonicalization of alternate IPv6 representations or NAT correlation; event does not imply a successful connection. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicenetworkevents-table
+// Parameters
+let p_IPAddress = "REPLACE_WITH_IP";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_IPAddress)) and p_IPAddress != "REPLACE_WITH_IP";
+// Query
+DeviceNetworkEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid
+| where RemoteIP == p_IPAddress or LocalIP == p_IPAddress
+| project Timestamp, DeviceId, DeviceName, ActionType, LocalIP, LocalPort, RemoteIP, RemotePort, RemoteUrl, Protocol, InitiatingProcessFileName
+| order by Timestamp desc

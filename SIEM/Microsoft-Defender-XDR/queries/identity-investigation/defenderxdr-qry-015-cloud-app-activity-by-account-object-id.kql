@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-015
+// Title: Cloud App Activity by Account Object ID
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: identity-investigation
+// Purpose: Cloud App Activity by Account Object ID.
+// Tables: CloudAppEvents
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Defender for Cloud Apps and relevant application connections.
+// Inputs: p_AccountObjectId (required string; Entra object GUID); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: Observed app activity records for an Entra account object.
+// Limitations: Exact case-insensitive GUID. Non-Entra identities or records without AccountObjectId are not matched; no raw activity objects. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-cloudappevents-table
+// Parameters
+let p_AccountObjectId = "REPLACE_WITH_OBJECT_ID";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_AccountObjectId)) and p_AccountObjectId != "REPLACE_WITH_OBJECT_ID" and p_AccountObjectId matches regex @"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$";
+// Query
+CloudAppEvents
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid
+| where AccountObjectId =~ p_AccountObjectId
+| project Timestamp, ActionType, Application, AccountObjectId, AccountId, IsAdminOperation, IPAddress, ObjectType, ReportId
+| order by Timestamp desc

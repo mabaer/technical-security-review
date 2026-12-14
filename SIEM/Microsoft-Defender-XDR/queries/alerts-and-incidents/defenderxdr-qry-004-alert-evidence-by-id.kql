@@ -1,0 +1,28 @@
+// ID: DEFENDERXDR-QRY-004
+// Title: Alert Evidence by ID
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: alerts-and-incidents
+// Purpose: Alert Evidence by ID.
+// Tables: AlertEvidence
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Alert evidence records.
+// Inputs: p_AlertId (required string; exact alert ID); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One row per matching evidence record.
+// Limitations: Exact case-sensitive ID. Roles describe associations, not confirmed compromise. Raw command lines, registry data and additional fields omitted. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertevidence-table
+// Parameters
+let p_AlertId = "REPLACE_WITH_ALERT_ID";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_AlertId)) and p_AlertId != "REPLACE_WITH_ALERT_ID";
+// Query
+AlertEvidence
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid
+| where AlertId == p_AlertId
+| project Timestamp, AlertId, EntityType, EvidenceRole, EvidenceDirection, AccountUpn, AccountObjectId, DeviceId, DeviceName, FileName, SHA1, SHA256, RemoteIP, RemoteUrl, NetworkMessageId
+| order by Timestamp desc

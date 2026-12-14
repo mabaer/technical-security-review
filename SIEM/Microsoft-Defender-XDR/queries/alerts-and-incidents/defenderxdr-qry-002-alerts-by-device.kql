@@ -1,0 +1,34 @@
+// ID: DEFENDERXDR-QRY-002
+// Title: Alerts by Device
+// Type: template
+// Platform: Microsoft Defender XDR
+// Execution: Microsoft Defender portal, Advanced Hunting, one authorized tenant; native Defender tables
+// Category: alerts-and-incidents
+// Purpose: Alerts by Device.
+// Tables: AlertEvidence, AlertInfo
+// Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. Alert and associated evidence records.
+// Inputs: p_DeviceName (required string; full recorded FQDN, e.g. host.example.invalid); p_StartTime and p_EndTime (optional datetime; last 24 hours by default).
+// Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
+// Output: One latest observed AlertInfo row per matched AlertId.
+// Limitations: Exact case-insensitive evidence field, no alias/short-name fallback. Both evidence and alert metadata must fall inside the interval; equal latest timestamps have unspecified tie resolution. Evidence association does not establish compromise or victim status. Results depend on available telemetry, permissions, retention and editor result limits; no hits do not prove absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertevidence-table, https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table
+// Parameters
+let p_DeviceName = "REPLACE_WITH_DEVICE";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_DeviceName)) and p_DeviceName != "REPLACE_WITH_DEVICE";
+// Query
+let matchedAlertIds = AlertEvidence
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid and DeviceName =~ p_DeviceName
+| where isnotempty(AlertId)
+| distinct AlertId;
+AlertInfo
+| where Timestamp >= p_StartTime and Timestamp < p_EndTime
+| where p_StartTime < p_EndTime
+| where inputValid and AlertId in (matchedAlertIds)
+| summarize arg_max(Timestamp, *) by AlertId
+| project Timestamp, AlertId, Title, Severity, Category, ServiceSource, DetectionSource, AttackTechniques
+| order by Timestamp desc
