@@ -60,21 +60,39 @@ function Get-Inventory {
 }
 
 function Get-Context {
-    if ($Connection.State -ne [System.Data.ConnectionState]::Open) { throw 'Connection is not open; no reconnection attempted.' }
-    $cmd = $Connection.CreateCommand()
+    $cmd = $null
     $reader = $null
     try {
+        if ($Connection.State -ne [System.Data.ConnectionState]::Open) { throw 'Connection is not open; no reconnection attempted.' }
+        $cmd = $Connection.CreateCommand()
         $cmd.CommandTimeout = $CommandTimeoutSeconds
         $cmd.CommandText = 'SELECT VERSION(), @@GLOBAL.version_comment, DATABASE(), CONNECTION_ID(), CURRENT_USER()'
         $reader = $cmd.ExecuteReader()
-        if (-not $reader.Read()) { throw 'No connection context returned.' }
+        if ($reader.FieldCount -ne 5 -or -not $reader.Read()) { throw 'No valid connection context returned.' }
+        if ($reader.IsDBNull(1)) { throw 'Incomplete connection context.' }
+        foreach ($i in @(0, 3, 4)) {
+            if ($reader.IsDBNull($i) -or [string]::IsNullOrWhiteSpace([string]$reader.GetValue($i))) { throw 'Incomplete connection context.' }
+        }
         $db = if ($reader.IsDBNull(2)) { '' } else { [string]$reader.GetValue(2) }
-        [pscustomobject]@{
+        $context = [pscustomobject]@{
             Version = [string]$reader.GetValue(0); VersionComment = [string]$reader.GetValue(1)
             Database = $db; SessionId = [string]$reader.GetValue(3); MatchedAccount = [string]$reader.GetValue(4)
         }
-    } finally {
-        try { if ($null -ne $reader) { $reader.Dispose() } } finally { $cmd.Dispose() }
+        if ($reader.Read() -or $reader.NextResult()) { throw 'Unexpected connection context results.' }
+        return $context
+    } catch { throw 'Connection-context query failed; collection stopped. No raw provider error returned.' }
+    finally {
+        try {
+            try { if ($null -ne $reader) { $reader.Dispose() } }
+            finally { if ($null -ne $cmd) { $cmd.Dispose() } }
+        } catch { throw 'Provider cleanup failed; collection stopped. No raw provider error returned.' }
+    }
+}
+
+function Assert-Context {
+    $current = Get-Context
+    foreach ($property in @('Version', 'VersionComment', 'Database', 'SessionId', 'MatchedAccount')) {
+        if (-not [string]::Equals($current.$property, $baseline.$property, [StringComparison]::Ordinal)) { throw 'Connection context changed; collection stopped.' }
     }
 }
 
@@ -107,11 +125,8 @@ if ($Engine -eq 'MariaDB') {
 if (-not [string]::Equals($baseline.Database, $ExpectedDatabase, [StringComparison]::Ordinal)) { throw 'Selected database does not match expected database.' }
 
 foreach ($check in $eligible) {
-    # Verify context before every check. The provider must not reconnect automatically.
-    $current = Get-Context
-    foreach ($property in @('Version', 'VersionComment', 'Database', 'SessionId', 'MatchedAccount')) {
-        if (-not [string]::Equals($current.$property, $baseline.$property, [StringComparison]::Ordinal)) { throw 'Connection context changed; collection stopped.' }
-    }
+    # The provider must not reconnect automatically; verify before and after each check.
+    Assert-Context
     $started = [DateTime]::UtcNow
     $sets = [System.Collections.Generic.List[object]]::new()
     $status = 'collected'
@@ -126,11 +141,21 @@ foreach ($check in $eligible) {
         do {
             if ($reader.FieldCount -gt 0) {
                 $columns = @(for ($i = 0; $i -lt $reader.FieldCount; $i++) { $reader.GetName($i) })
+                if ($columns.Count -ne @($columns | Sort-Object -Unique).Count -or
+                    @($columns | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -gt 0 -or
+                    'CheckId' -cnotin $columns -or 'CollectedAtUtc' -cnotin $columns) {
+                    throw 'Unexpected result-set schema.'
+                }
+                $idIndex = [array]::IndexOf($columns, 'CheckId')
+                $timeIndex = [array]::IndexOf($columns, 'CollectedAtUtc')
                 $rows = [System.Collections.Generic.List[object]]::new()
                 while ($reader.Read()) {
                     $values = [object[]]::new($reader.FieldCount)
                     for ($i = 0; $i -lt $reader.FieldCount; $i++) {
                         if (-not $reader.IsDBNull($i)) { $values[$i] = $reader.GetValue($i) }
+                    }
+                    if ([string]$values[$idIndex] -cne $check.CheckId -or $null -eq $values[$timeIndex]) {
+                        throw 'Unexpected result metadata.'
                     }
                     $rows.Add($values)
                 }
@@ -145,12 +170,21 @@ foreach ($check in $eligible) {
         $number = $ex.PSObject.Properties['Number']
         $sqlState = $ex.PSObject.Properties['SqlState']
         $diagnostic = [pscustomobject]@{
-            Type = $ex.GetType().FullName; Message = $ex.Message
-            Number = $(if ($null -ne $number) { $number.Value })
-            SqlState = $(if ($null -ne $sqlState) { $sqlState.Value })
+            Type = $ex.GetType().FullName; Message = 'Query execution or result validation failed.'
+            Number = $(if ($null -ne $number -and $number.Value -is [int]) { $number.Value })
+            SqlState = $(if ($null -ne $sqlState -and $sqlState.Value -is [string] -and $sqlState.Value -cmatch '^[0-9A-Z]{5}$') { $sqlState.Value })
         }
     } finally {
-        try { if ($null -ne $reader) { $reader.Dispose() } } finally { if ($null -ne $cmd) { $cmd.Dispose() } }
+        try {
+            try { if ($null -ne $reader) { $reader.Dispose() } }
+            finally { if ($null -ne $cmd) { $cmd.Dispose() } }
+        } catch { throw 'Provider cleanup failed; collection stopped. No raw provider error returned.' }
+    }
+    # Withhold the entire current result if the context cannot be reverified.
+    Assert-Context
+    if ($status -eq 'collected' -and $sets.Count -eq 0) {
+        $status = 'error'
+        $diagnostic = [pscustomobject]@{ Type = 'MissingResultSet'; Message = 'Query returned no result-set schema.'; Number = $null; SqlState = $null }
     }
     [pscustomobject]@{
         CheckId = $check.CheckId; Title = $check.Title; Module = $check.Module
@@ -160,5 +194,5 @@ foreach ($check in $eligible) {
         StartedAtUtc = $started; CompletedAtUtc = [DateTime]::UtcNow
         CollectionStatus = $status; ResultSets = $sets.ToArray(); Diagnostic = $diagnostic
     }
-    if ($Connection.State -ne [System.Data.ConnectionState]::Open) { throw 'Connection closed or broken; remaining checks not attempted.' }
+    # The next pre-check guard verifies the connection again before dispatch.
 }
