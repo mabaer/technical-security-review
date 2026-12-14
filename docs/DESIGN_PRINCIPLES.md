@@ -67,6 +67,10 @@ Use `<PLATFORM>-<DOMAIN>-<NNN>`, e.g. `WIN-PWD-001`. IDs are immutable after pub
 - Use distinct statuses for collection and security assessment. Collection: `collected`, `partial`, `not_applicable`, `not_supported`, `access_denied`, `not_run`, `error`. Collected means evidence was obtained, not that a control passed. Security verdicts remain outside TSR.
 - Record validation status centrally where practical (platform baseline plus exceptions), separately from collection status: `draft`, `static_reviewed`, `tested` (with environment and date), `deprecated`. Do not claim compatibility based on static inspection alone.
 
+## Operational Query Collection
+
+Operational queries are a separate observational reference, not configuration checks or behavioral tests. Use platform-specific standalone query files and separate immutable query IDs, with explicit inputs, scope, limitations, and validation status. Do not dispatch them through configuration collectors, count them as automated checks, or deploy detections or response actions. See the [query template and authoring conventions](QUERY_TEMPLATE.md) for the operational-specific rules.
+
 ## Future AI assessment extension
 
 Use the [extended test template](EXTENDED_TEST_TEMPLATE.md) when a lightweight check cannot safely or adequately describe a procedure. Behavioral tests are reserved for a future project and need an explicit scope, synthetic fixtures, test accounts, allowed actions/targets, prohibited effects, bounded attempts/time/cost, abort criteria, cleanup and evidence redaction. Record model/deployment and version, relevant inference configuration, tool/policy versions, test inputs, observed outcomes, repetitions, and uncertainty. Use test doubles or sandboxes for tool actions; do not require real secrets or real third-party data. A successful observed test does not prove general security. Keep test outcomes distinct from collection status and analyst findings.
