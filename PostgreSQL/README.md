@@ -1,6 +1,6 @@
 # PostgreSQL Security Review
 
-Configuration and observational evidence for authorized PostgreSQL assessments. This collection targets core PostgreSQL 15–18 and optional modules where noted. **Draft / static review only; native SQL, psql, PowerShell and runtime validation remain pending.** See [VALIDATION.md](VALIDATION.md).
+Configuration and observational evidence for authorized PostgreSQL assessments. This collection targets core PostgreSQL 15–18 and optional modules where noted. **Implemented for v0.1.0 preview; static review only; native SQL, psql, PowerShell and runtime validation remain pending.** See [VALIDATION.md](VALIDATION.md).
 
 Use individual Markdown queries first. Automation is optional. This is not a scanner, exploit toolkit, remediation tool, compliance verdict or a guarantee of effective security.
 
