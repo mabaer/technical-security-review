@@ -1,6 +1,6 @@
 # Technical Security Review
 
-A practical, platform-independent collection of commands, queries and scripts for gathering security-relevant configuration data during technical security assessments.
+A practical, platform-independent collection of commands, queries and scripts for technical security configuration reviews and operational security analytics.
 
 ## Purpose
 
@@ -8,7 +8,7 @@ This repository is intended for security professionals, auditors, system adminis
 
 Typical use cases include reviewing password policies, administrative privileges, authentication settings, logging configurations, encryption settings and other security controls.
 
-The primary focus is evidence collection, not automated compliance scoring, vulnerability exploitation or remediation. Collected information requires manual interpretation in the context of the assessed environment and applicable security requirements.
+The primary focus of the Security Review collection is evidence collection, not automated compliance scoring, vulnerability exploitation or remediation. Collected information requires manual interpretation in the context of the assessed environment and applicable security requirements. The separate [Operational Query Collection](SIEM/README.md#operational-query-collection) provides read-only query templates and operational investigation references for authorized SOC and incident response work.
 
 ## Platforms
 
@@ -28,9 +28,9 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | Microsoft Azure | Implemented (static review; native PowerShell and Azure runtime validation pending) | [Azure](Cloud/Azure/) |
 | AWS | Implemented (static review and offline collector tests; native CLI and AWS runtime validation pending) | [AWS](Cloud/AWS/) |
 | Microsoft Sentinel | Implemented (static review; native PowerShell and Sentinel runtime validation pending) | [Microsoft Sentinel](SIEM/Microsoft-Sentinel/) |
-| Operational Query Collection | Planned (separate from configuration reviews) | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
+| Operational Query Collection | Foundation established; query content planned | [SIEM query collection](SIEM/README.md#operational-query-collection) |
 
-The thirteen implemented platform collections contain 1,542 documented checks (635 automated, including opt-in, and 907 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure, and the [SIEM collection overview](SIEM/README.md) for Sentinel and the operational query roadmap.
+The thirteen implemented configuration review platform collections contain 1,542 documented checks (635 automated, including opt-in, and 907 manual-only). Operational queries are counted separately; no operational query files have been published yet. See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure, and the [SIEM collection overview](SIEM/README.md) for Sentinel and the operational query roadmap.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
@@ -60,6 +60,10 @@ Browse the relevant platform directory, inspect the available scripts and identi
 ### Broader configuration review
 
 Where a collection script is provided, inspect its complete contents before executing it. Confirm that all checks are in scope, that the target platform and version are compatible, and that the required privileges and operational impact are acceptable.
+
+### Operational investigations
+
+Browse the [Operational Query Collection](SIEM/README.md#operational-query-collection) and select the intended platform, query type and use case. Read the query header, verify the approved tenant/workspace, data availability, input values, time range and validation status, and run only the selected query in its intended editor. Operational queries are not invoked by configuration collectors. Do not commit populated parameters or results.
 
 ### Getting the repository
 
