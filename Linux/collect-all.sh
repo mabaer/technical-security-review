@@ -114,19 +114,70 @@ done
 trap 'printf "Collector interrupted. Evidence may be incomplete.\n" >&2; exit 130' INT
 trap 'printf "Collector terminated. Evidence may be incomplete.\n" >&2; exit 143' TERM
 printf 'Collector: %s checks selected (of %s discovered in %s modules).\n' "${#selected[@]}" "${#ids[@]}" "${#modules[@]}" >&2
+# Validate the text envelope while forwarding evidence to stdout. Only one line
+# is held at a time; no evidence files or full-result buffers are created.
+# Return 0 for collected/not_applicable, 1 for a valid incomplete result,
+# and 2 for malformed framing or a failed output write.
+validate_result() {
+    local expected_id=$1 expected_title=$2 line state=before status='' invalid=0
+    while :; do
+        line=''
+        if ! IFS= read -r line; then
+            if [[ -n $line ]]; then
+                printf '%s' "$line" || return 2
+                invalid=1  # final unterminated line is a truncated text envelope
+            fi
+            break
+        fi
+        printf '%s\n' "$line" || return 2
+        case $state in
+            before)
+                if [[ $line == "=== $expected_id | $expected_title ===" ]]; then state=timestamp
+                elif [[ -n $line ]]; then invalid=1; fi ;;
+            timestamp)
+                [[ $line =~ ^CollectedAtUtc:\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || invalid=1
+                state=evidence_header ;;
+            evidence_header)
+                [[ $line == 'Evidence:' ]] || invalid=1
+                state=evidence ;;
+            evidence)
+                if [[ $line =~ ^CollectionStatus:\ (collected|not_applicable|partial|not_supported|access_denied|error)$ ]]; then
+                    status=${BASH_REMATCH[1]}; state=end
+                elif [[ $line == 'CollectionStatus:'* || $line == '=== LIN-'* || $line == '=== END LIN-'* ]]; then
+                    invalid=1
+                fi ;;
+            end)
+                if [[ $line == "=== END $expected_id ===" ]]; then state=after
+                else invalid=1; fi ;;
+            after)
+                [[ -z $line ]] || invalid=1 ;;
+        esac
+    done
+    if (( invalid )) || [[ $state != after ]]; then return 2; fi
+    case $status in collected|not_applicable) return 0 ;; *) return 1 ;; esac
+}
+
 completed=0
 incomplete=0
 for id in "${selected[@]}"; do
     module=${owners[$id]}
     printf 'Collector: %s / %s\n' "$module" "$id" >&2
-    "$BASH" "${paths[$module]}" --check-id "$id"
-    rc=$?
+    "$BASH" "${paths[$module]}" --check-id "$id" | validate_result "$id" "${titles[$id]}"
+    results=("${PIPESTATUS[@]}")
+    rc=${results[0]}; validation=${results[1]}
     case $rc in
-        0) ((completed+=1)) ;;
-        1) ((incomplete+=1)) ;;
         130|143) printf 'Collector: interrupted during %s; evidence may be incomplete.\n' "$id" >&2; exit "$rc" ;;
-        *) ((incomplete+=1)); printf 'Collector: unexpected exit %s for %s; inspect output; status may be missing.\n' "$rc" "$id" >&2 ;;
     esac
+    if (( validation == 0 && rc == 0 )); then
+        ((completed+=1))
+    else
+        ((incomplete+=1))
+        if (( validation > 1 )); then
+            printf 'Collector: missing or malformed result for %s; inspect preserved output.\n' "$id" >&2
+        elif (( rc != validation )); then
+            printf 'Collector: exit/status mismatch for %s (child %s, expected %s); inspect output.\n' "$id" "$rc" "$validation" >&2
+        fi
+    fi
 done
 printf 'Collector: %s completed/not applicable; %s incomplete/error.\n' "$completed" "$incomplete" >&2
 if (( incomplete > 0 )); then exit 1; fi
