@@ -45,7 +45,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-SYS-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -67,7 +67,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-SYS-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -88,7 +88,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-SYS-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -112,7 +112,7 @@ ORDER BY database_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-SYS-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -133,7 +133,7 @@ FROM sys.dm_os_host_info;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-SYS-005' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -157,7 +157,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-CFG-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -180,7 +180,7 @@ ORDER BY database_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-CFG-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -204,7 +204,7 @@ WHERE database_id = DB_ID();';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-CFG-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -227,7 +227,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-CFG-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -244,7 +244,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-AUTH-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -263,7 +263,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-AUTH-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -287,7 +287,7 @@ WHERE c.name = ''contained database authentication''
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-AUTH-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -310,7 +310,7 @@ ORDER BY type_desc, authentication_type_desc;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-AUTH-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -332,7 +332,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-PWD-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -352,7 +352,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-PWD-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -378,7 +378,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-PWD-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -406,7 +406,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACC-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -432,7 +432,7 @@ WHERE sid = 0x01 AND type = ''S'';';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACC-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -460,7 +460,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACC-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -488,7 +488,7 @@ WHERE g.name = N''guest'';';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACC-006' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -515,7 +515,7 @@ ORDER BY d.database_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACC-007' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -543,7 +543,7 @@ ORDER BY r.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-PRV-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -572,7 +572,7 @@ ORDER BY r.name, p.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-PRV-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -612,7 +612,7 @@ ORDER BY g.name, p.class, p.major_id, p.permission_name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-PRV-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -635,7 +635,7 @@ ORDER BY permission_name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-PRV-006' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -662,7 +662,7 @@ ORDER BY r.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACL-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -691,7 +691,7 @@ ORDER BY r.name, p.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACL-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -740,7 +740,7 @@ ORDER BY g.name, p.class, p.major_id, p.minor_id, p.permission_name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACL-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -766,7 +766,7 @@ ORDER BY s.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACL-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -790,7 +790,7 @@ ORDER BY permission_name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ACL-005' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -816,7 +816,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-LOG-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -846,7 +846,7 @@ ORDER BY s.name, d.audit_action_name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-LOG-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -882,7 +882,7 @@ ORDER BY s.name, d.audit_action_name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-LOG-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -906,7 +906,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-LOG-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -931,7 +931,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-LOG-006' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -966,7 +966,7 @@ ORDER BY SessionName, ComponentType, ComponentName;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-LOG-007' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -988,7 +988,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-LOG-008' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1010,7 +1010,7 @@ ORDER BY database_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1046,7 +1046,7 @@ ORDER BY database_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1076,7 +1076,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1103,7 +1103,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1128,7 +1128,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-005' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1157,7 +1157,7 @@ ORDER BY s.name, t.name, c.column_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-006' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1181,7 +1181,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-007' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1204,7 +1204,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-ENC-008' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1228,7 +1228,7 @@ ORDER BY net_transport;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-NET-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1250,7 +1250,7 @@ ORDER BY encrypt_option;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-NET-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1279,7 +1279,7 @@ ORDER BY e.endpoint_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-NET-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1304,7 +1304,7 @@ ORDER BY listener_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-NET-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1330,7 +1330,7 @@ ORDER BY endpoint_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-NET-005' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1359,7 +1359,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-INT-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1386,7 +1386,7 @@ ORDER BY l.server_id, l.local_principal_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-INT-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1411,7 +1411,7 @@ ORDER BY d.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-INT-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1433,7 +1433,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-INT-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1456,7 +1456,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-INT-005' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1484,7 +1484,7 @@ ORDER BY a.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-INT-006' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1511,7 +1511,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-INT-007' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1536,7 +1536,7 @@ ORDER BY database_id;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-BAK-001' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1566,7 +1566,7 @@ ORDER BY d.name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-BAK-002' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1592,7 +1592,7 @@ ORDER BY type, key_algorithm, encryptor_type, has_backup_checksums, is_damaged;'
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-BAK-003' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
@@ -1615,7 +1615,7 @@ ORDER BY name;';
     END TRY
     BEGIN CATCH
         SELECT N'MSSQL-BAK-004' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 
