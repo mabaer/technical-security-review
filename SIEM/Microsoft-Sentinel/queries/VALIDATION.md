@@ -1,10 +1,9 @@
 # Microsoft Sentinel — Operational Query Validation
 
-Package 1: 20 queries statically reviewed against linked vendor documentation; no native parser or workspace execution. This record is independent of configuration review validation.
+Packages 1–2: 40 queries statically reviewed against linked vendor documentation; no native parser or workspace execution. This record is independent of configuration review validation.
 
 | Query ID | Status | Static/schema review | Native execution | Environment/date | Limitations |
 | --- | --- | --- | --- | --- | --- |
-
 | SENTINEL-QRY-001 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-002 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-003 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
@@ -25,12 +24,32 @@ Package 1: 20 queries statically reviewed against linked vendor documentation; n
 | SENTINEL-QRY-018 | `static_reviewed` | Documented DeviceLogonEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-019 | `static_reviewed` | Documented SecurityEvent; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-020 | `static_reviewed` | Documented DeviceProcessEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-021 | `static_reviewed` | Documented DeviceNetworkEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-022 | `static_reviewed` | Documented DeviceNetworkEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-023 | `static_reviewed` | Documented DeviceNetworkEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-024 | `static_reviewed` | Documented CommonSecurityLog; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-025 | `static_reviewed` | Documented CommonSecurityLog; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-026 | `static_reviewed` | Documented EmailEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-027 | `static_reviewed` | Documented EmailEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-028 | `static_reviewed` | Documented EmailEvents; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-029 | `static_reviewed` | Documented EmailAttachmentInfo; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-030 | `static_reviewed` | Documented EmailUrlInfo; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-031 | `static_reviewed` | Documented Heartbeat; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-032 | `static_reviewed` | Documented Heartbeat; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-033 | `static_reviewed` | Documented Heartbeat; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-034 | `static_reviewed` | Documented Syslog; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-035 | `static_reviewed` | Documented CommonSecurityLog; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-036 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-037 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-038 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-039 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-040 | `static_reviewed` | Documented Usage; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 
 Add one row per published query (including threat-pack queries for this platform). The query header must match its status here. Record evidence without tenant identifiers, real user/device inputs or raw results. Status definitions: [query authoring conventions](../../../docs/QUERY_TEMPLATE.md#validation-and-lifecycle).
 
 ## Validation procedure
 
-1. Verify header, ID, filename, index, sources, required inputs, timestamp and bounded independent event branches, matching and output semantics.
+1. Verify header, ID, filename, index (at release consolidation), sources, required inputs, timestamp and bounded independent event branches, matching and output semantics.
 2. Compare tables/columns and operators against vendor documentation; record schema assumptions and any unverified feature dependencies.
 3. When available, parse/execute in a native approved context (one authorized Log Analytics workspace with required tables); record date, engine, schema and repository revision. Distinguish parser or fixture-only testing from live integration testing.
 4. Exercise positive/negative matches, unchanged/empty required inputs, invalid intervals, missing/denied telemetry, join behavior and limits as applicable. Record expected vs observed outcomes with synthetic values and protect evidence outside Git.
@@ -48,3 +67,19 @@ No runtime environment was used. The illustrative foundation template is not a p
 | 011–015 | Known interactive/non-interactive sign-ins, UPN case and aliases, actor versus target and multiple targets, 0/nonzero/empty result codes, no UPN. |
 | 016–020 | Known device/account event, different device/UPN, renamed device, 4624/4625 versus unrelated event, absent IP/parent metadata. |
 | All | Start-inclusive/end-exclusive boundaries, reversed interval, unchanged/empty/whitespace required parameter, missing/denied source, editor result limits. Verify positive and negative results without recording real customer data in Git. |
+
+### Package 2 native test plan (pending)
+
+| IDs | Representative positive and negative cases |
+| --- | --- |
+| 021–023 | Exact device FQDN versus short name, remote port boundaries and invalid placeholder, same process filename in different paths, missing process metadata. |
+| 024–025 | Source and destination matches, reversed pair, translated-only address, vendor-specific actions, incomplete identifiers. |
+| 026–030 | From versus envelope sender, expanded recipient, exact network message ID versus InternetMessageId, multiple processing records, 64-digit hash and malformed hash, URL case and encoded variants. |
+| 031–032 | Case variants, duplicate names, recent/stale records and exact age threshold, fully silent host not visible, reversed interval and invalid stale threshold. |
+| 033 | Expected list containing healthy, stale and never-observed hosts; duplicates, whitespace and case variants; empty inventory; unchanged placeholder alone or mixed with real names; no matching heartbeat records; missing or denied table. |
+| 034–035 | Separate collectors, missing origin/collector, CEF device name versus address fallback, duplicate or absent names, quiet source. |
+| 036–038, 040 | Decimal MB-to-GB conversion, billable/nonbillable records, unknown plan, hour boundaries, absent table name, gaps and delayed usage, no implicit zero fill. |
+| 039 | Complete periods, partial observed hours, one period entirely absent, zero baseline, both increase and decrease, midnight boundary, non-midnight end input. Verify coverage notes and null handling. |
+| All | Start-inclusive/end-exclusive boundaries; invalid required parameters; missing/denied tables must not be interpreted as no hits; verify editor scope, results and performance without publishing customer data. |
+
+Package 2 does not modify existing query files or configuration review files. README inventories and counts are intentionally deferred to release consolidation; the query headers and validation register track incremental implementation.
