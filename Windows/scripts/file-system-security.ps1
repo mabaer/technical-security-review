@@ -1,10 +1,15 @@
 # SPDX-License-Identifier: MIT
 # Draft: runtime validation pending. Read checks/file-system-security.md before use.
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Collect')]
 param(
+    [Parameter(Mandatory = $true, ParameterSetName = 'List')]
+    [switch]$ListChecks,
+    [Parameter(ParameterSetName = 'Collect')]
     [ValidateSet('WIN-FS-001', 'WIN-FS-002', 'WIN-FS-003')]
     [string[]]$CheckId,
+    [Parameter(ParameterSetName = 'Collect')]
     [string]$Path,
+    [Parameter(ParameterSetName = 'Collect')]
     [ValidateRange(1,500)]
     [int]$MaxChildren = 100
 )
@@ -115,6 +120,15 @@ $checks = [ordered]@{
             }
         }
     }
+}
+
+# Offline metadata only; do not invoke any Run block or scope lookup.
+if ($PSCmdlet.ParameterSetName -eq 'List') {
+    if (-not $ListChecks) { throw 'Use -ListChecks without a false value.' }
+    foreach ($id in $checks.Keys) {
+        [pscustomobject]@{ CheckId = $id; Title = $checks[$id].Title; Mode = $checks[$id].Mode }
+    }
+    return
 }
 
 if ([string]::IsNullOrWhiteSpace($Path)) { throw 'An explicit local -Path is required; no collection was performed.' }

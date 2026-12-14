@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Draft: runtime validation pending. Read checks/logging-and-auditing.md before use.
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Collect')]
 param(
+    [Parameter(Mandatory = $true, ParameterSetName = 'List')]
+    [switch]$ListChecks,
+    [Parameter(ParameterSetName = 'Collect')]
     [ValidateSet(
         'WIN-LOG-001', 'WIN-LOG-002', 'WIN-LOG-003', 'WIN-LOG-004',
         'WIN-LOG-005', 'WIN-LOG-006', 'WIN-LOG-007', 'WIN-LOG-008',
@@ -193,6 +196,15 @@ $checks = [ordered]@{
 }
 
 # Explicit IDs opt in; manual-only IDs are not accepted.
+# Offline metadata only; do not invoke any Run block or scope lookup.
+if ($PSCmdlet.ParameterSetName -eq 'List') {
+    if (-not $ListChecks) { throw 'Use -ListChecks without a false value.' }
+    foreach ($id in $checks.Keys) {
+        [pscustomobject]@{ CheckId = $id; Title = $checks[$id].Title; Mode = $checks[$id].Mode }
+    }
+    return
+}
+
 $selected = if ($CheckId) { @($CheckId | Select-Object -Unique) } else { @($checks.Keys | Where-Object { $checks[$_].Mode -eq 'Default' }) }
 foreach ($id in $selected) {
     $check = $checks[$id]

@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Draft: runtime validation pending. Read checks/encryption.md before use.
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Collect')]
 param(
+    [Parameter(Mandatory = $true, ParameterSetName = 'List')]
+    [switch]$ListChecks,
+    [Parameter(ParameterSetName = 'Collect')]
     [ValidateSet(
         'WIN-ENC-001', 'WIN-ENC-002', 'WIN-ENC-003', 'WIN-ENC-004',
         'WIN-ENC-005', 'WIN-ENC-006', 'WIN-ENC-007', 'WIN-ENC-008',
@@ -211,6 +214,15 @@ $checks = [ordered]@{
 }
 
 # Explicit IDs opt in; manual-only IDs are not accepted.
+# Offline metadata only; do not invoke any Run block or scope lookup.
+if ($PSCmdlet.ParameterSetName -eq 'List') {
+    if (-not $ListChecks) { throw 'Use -ListChecks without a false value.' }
+    foreach ($id in $checks.Keys) {
+        [pscustomobject]@{ CheckId = $id; Title = $checks[$id].Title; Mode = $checks[$id].Mode }
+    }
+    return
+}
+
 $selected = if ($CheckId) { @($CheckId | Select-Object -Unique) } else { @($checks.Keys | Where-Object { $checks[$_].Mode -eq 'Default' }) }
 foreach ($id in $selected) {
     $check = $checks[$id]

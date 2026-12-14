@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Draft: runtime validation pending. Read checks/authentication.md before use.
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Collect')]
 param(
+    [Parameter(Mandatory = $true, ParameterSetName = 'List')]
+    [switch]$ListChecks,
+    [Parameter(ParameterSetName = 'Collect')]
     [ValidateSet('WIN-AUTH-001', 'WIN-AUTH-002', 'WIN-AUTH-003', 'WIN-AUTH-004', 'WIN-AUTH-005', 'WIN-AUTH-006')]
     [string[]]$CheckId
 )
@@ -98,6 +101,15 @@ $checks = [ordered]@{
 }
 
 # Without -CheckId, execute only default checks. An explicit ID is an opt-in.
+# Offline metadata only; do not invoke any Run block or scope lookup.
+if ($PSCmdlet.ParameterSetName -eq 'List') {
+    if (-not $ListChecks) { throw 'Use -ListChecks without a false value.' }
+    foreach ($id in $checks.Keys) {
+        [pscustomobject]@{ CheckId = $id; Title = $checks[$id].Title; Mode = $checks[$id].Mode }
+    }
+    return
+}
+
 $selected = if ($CheckId) { @($CheckId | Select-Object -Unique) } else { @($checks.Keys | Where-Object { $checks[$_].Mode -eq 'Default' }) }
 foreach ($id in $selected) {
     $check = $checks[$id]
