@@ -14,7 +14,7 @@ $checks = [ordered]@{
         }
     }
     'ENTRA-AUTH-003' = @{ Title = 'Authentication Method Configuration Inventory'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/policies/authenticationMethodsPolicy/authenticationMethodConfigurations?$select=id,state' | ForEach-Object { Get-TsrEntraFields $_ @('id','state') }
+            Get-TsrEntraPages '/policies/authenticationMethodsPolicy/authenticationMethodConfigurations?$select=id,state' -IdentityKey id | ForEach-Object { Get-TsrEntraFields $_ @('id','state') }
         }
     }
     'ENTRA-AUTH-004' = @{ Title = 'Authentication Registration Campaign'; Mode = 'Default'; Scope = 'Tenant'; Run = {

@@ -14,7 +14,7 @@ $checks = [ordered]@{
         }
     }
     'ENTRA-INT-003' = @{ Title = 'Cross-Tenant Partner Configuration Inventory'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/policies/crossTenantAccessPolicy/partners?$select=tenantId' | ForEach-Object { Get-TsrEntraFields $_ @('tenantId') }
+            Get-TsrEntraPages '/policies/crossTenantAccessPolicy/partners?$select=tenantId' -IdentityKey tenantId | ForEach-Object { Get-TsrEntraFields $_ @('tenantId') }
         }
     }
 }

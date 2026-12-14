@@ -6,11 +6,11 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/_common.ps1"
 $checks = [ordered]@{
     'ENTRA-ACC-001' = @{ Title = 'User Account State Inventory'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/users?$select=id,accountEnabled,userType,onPremisesSyncEnabled,createdDateTime' | ForEach-Object { Get-TsrEntraFields $_ @('id','accountEnabled','userType','onPremisesSyncEnabled','createdDateTime') }
+            Get-TsrEntraPages '/users?$select=id,accountEnabled,userType,onPremisesSyncEnabled,createdDateTime' -IdentityKey id | ForEach-Object { Get-TsrEntraFields $_ @('id','accountEnabled','userType','onPremisesSyncEnabled','createdDateTime') }
         }
     }
     'ENTRA-ACC-002' = @{ Title = 'Group Type and Management Inventory'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/groups?$select=id,groupTypes,securityEnabled,mailEnabled,isAssignableToRole,onPremisesSyncEnabled' | ForEach-Object { Get-TsrEntraFields $_ @('id','groupTypes','securityEnabled','mailEnabled','isAssignableToRole','onPremisesSyncEnabled') }
+            Get-TsrEntraPages '/groups?$select=id,groupTypes,securityEnabled,mailEnabled,isAssignableToRole,onPremisesSyncEnabled' -IdentityKey id | ForEach-Object { Get-TsrEntraFields $_ @('id','groupTypes','securityEnabled','mailEnabled','isAssignableToRole','onPremisesSyncEnabled') }
         }
     }
 }

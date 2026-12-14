@@ -6,11 +6,11 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/_common.ps1"
 $checks = [ordered]@{
     'ENTRA-APP-001' = @{ Title = 'Application Registration Inventory'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/applications?$select=id,appId,displayName,signInAudience' | ForEach-Object { Get-TsrEntraFields $_ @('id','appId','displayName','signInAudience') }
+            Get-TsrEntraPages '/applications?$select=id,appId,displayName,signInAudience' -IdentityKey id | ForEach-Object { Get-TsrEntraFields $_ @('id','appId','displayName','signInAudience') }
         }
     }
     'ENTRA-APP-002' = @{ Title = 'Service Principal Inventory'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/servicePrincipals?$select=id,appId,displayName,servicePrincipalType,accountEnabled,appRoleAssignmentRequired' | ForEach-Object { Get-TsrEntraFields $_ @('id','appId','displayName','servicePrincipalType','accountEnabled','appRoleAssignmentRequired') }
+            Get-TsrEntraPages '/servicePrincipals?$select=id,appId,displayName,servicePrincipalType,accountEnabled,appRoleAssignmentRequired' -IdentityKey id | ForEach-Object { Get-TsrEntraFields $_ @('id','appId','displayName','servicePrincipalType','accountEnabled','appRoleAssignmentRequired') }
         }
     }
     'ENTRA-APP-003' = @{ Title = 'Admin Consent Request Workflow Status'; Mode = 'Default'; Scope = 'Tenant'; Run = {

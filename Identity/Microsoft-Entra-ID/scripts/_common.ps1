@@ -39,18 +39,30 @@ function Get-TsrEntraObject {
     $result
 }
 function Get-TsrEntraPages {
-    param([Parameter(Mandatory=$true)][string]$Path)
+    param([Parameter(Mandatory=$true)][string]$Path,
+          [Parameter(Mandatory=$true)][ValidateSet('id','tenantId')][string]$IdentityKey)
     if (-not $Path.StartsWith('/') -or $Path.StartsWith('//')) { throw 'Invalid relative Graph path.' }
     $uri = 'https://graph.microsoft.com/v1.0' + $Path
     $expectedPath = ([Uri]$uri).AbsolutePath
     $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    # Reject case variants conservatively; do not normalize or export additional identity fields.
+    $identities = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $rows = [System.Collections.Generic.List[object]]::new()
     for ($page = 1; $page -le $MaxPages; $page++) {
         if (-not $seen.Add($uri)) { throw 'Repeated Graph continuation.' }
         $response = Get-TsrEntraResponse $uri $expectedPath
         if (-not $response.Contains('value') -or $null -eq $response['value'] -or
             $response['value'] -isnot [System.Collections.IList]) { throw 'Expected a Graph collection response.' }
-        foreach ($row in $response['value']) { $rows.Add($row) }
+        foreach ($row in $response['value']) {
+            if ($row -isnot [System.Collections.IDictionary] -or -not $row.Contains($IdentityKey)) {
+                throw 'Expected Graph resource identity missing.'
+            }
+            $identity = $row[$IdentityKey]
+            if ($identity -isnot [string] -or [string]::IsNullOrWhiteSpace($identity) -or
+                $identity -cne $identity.Trim()) { throw 'Invalid Graph resource identity.' }
+            if (-not $identities.Add($identity)) { throw 'Duplicate Graph resource identity; collection discarded.' }
+            $rows.Add($row)
+        }
         $next = $response['@odata.nextLink']
         if (-not $next) { foreach ($row in $rows) { $row }; return }
         $uri = [string]$next

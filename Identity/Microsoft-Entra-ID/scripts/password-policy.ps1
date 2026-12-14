@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/_common.ps1"
 $checks = [ordered]@{
     'ENTRA-PWD-001' = @{ Title = 'Domain Password Expiration and Notification'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/domains?$select=id,authenticationType,isVerified,passwordValidityPeriodInDays,passwordNotificationWindowInDays' | ForEach-Object { Get-TsrEntraFields $_ @('id','authenticationType','isVerified','passwordValidityPeriodInDays','passwordNotificationWindowInDays') }
+            Get-TsrEntraPages '/domains?$select=id,authenticationType,isVerified,passwordValidityPeriodInDays,passwordNotificationWindowInDays' -IdentityKey id | ForEach-Object { Get-TsrEntraFields $_ @('id','authenticationType','isVerified','passwordValidityPeriodInDays','passwordNotificationWindowInDays') }
         }
     }
 }

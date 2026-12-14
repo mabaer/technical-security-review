@@ -16,11 +16,11 @@ $checks = [ordered]@{
         }
     }
     'ENTRA-SYS-003' = @{ Title = 'Domain Inventory and Authentication Type'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/domains?$select=id,isVerified,isInitial,isDefault,authenticationType' | ForEach-Object { Get-TsrEntraFields $_ @('id','isVerified','isInitial','isDefault','authenticationType') }
+            Get-TsrEntraPages '/domains?$select=id,isVerified,isInitial,isDefault,authenticationType' -IdentityKey id | ForEach-Object { Get-TsrEntraFields $_ @('id','isVerified','isInitial','isDefault','authenticationType') }
         }
     }
     'ENTRA-SYS-004' = @{ Title = 'Subscribed Product and Service Plan Availability'; Mode = 'Opt-in'; Scope = 'Tenant'; Run = {
-            Get-TsrEntraPages '/subscribedSkus?$select=skuId,skuPartNumber,capabilityStatus,consumedUnits,servicePlans' | ForEach-Object {
+            Get-TsrEntraPages '/subscribedSkus?$select=id,skuId,skuPartNumber,capabilityStatus,consumedUnits,servicePlans' -IdentityKey id | ForEach-Object {
                 $item = Get-TsrEntraFields $_ @('skuId','skuPartNumber','capabilityStatus','consumedUnits')
                 $plans = @($_['servicePlans'] | ForEach-Object { Get-TsrEntraFields $_ @('servicePlanId','servicePlanName','provisioningStatus') })
                 $item | Add-Member -NotePropertyName ServicePlans -NotePropertyValue $plans
