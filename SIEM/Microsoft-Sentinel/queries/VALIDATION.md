@@ -4,7 +4,7 @@ Packages 1–3: 55 recurring queries; initial threat packs: 7 additional queries
 
 | Query ID | Status | Static/schema review | Native execution | Environment/date | Limitations |
 | --- | --- | --- | --- | --- | --- |
-| SENTINEL-QRY-001 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-001 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected; QA03-001 full-UPN guard reviewed | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-002 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-003 | `static_reviewed` | Documented SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-004 | `static_reviewed` | Documented SecurityIncident, SecurityAlert; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
@@ -134,3 +134,7 @@ Package 3 completes the initial eleven Sentinel operational query categories. Al
 | All | Verify inclusive start/exclusive end and reversed time window; missing/denied/empty tables, retained historical data, result caps and performance. Compare expected and observed results with synthetic fixtures or authorized tenant data; never commit customer data. |
 
 All new pack queries are archived intelligence references with `static_reviewed` technical status. Source indicators were checked against the public references on 2026-12-14; no native parser, fixture or authenticated execution tests were run. Existing README inventories are intentionally deferred to release consolidation.
+
+## QA-FIX-03 — full-UPN input (2026-12-14)
+
+SENTINEL-QRY-001 retains its ID, time bounds, entity matching and projection. The new input guard requires one `@` with a non-whitespace prefix and suffix; it is not complete directory validation. Static review only. Native test cases: same prefix at different suffixes, legacy full Name, mixed case, short name, blank/placeholder, missing prefix/suffix, repeated `@`, leading/trailing/internal whitespace, object-ID-only entity, invalid interval. Invalid UPNs must return no matches; no rows is not evidence of absence. Native parser, synthetic execution and authorized workspace tests pending.
