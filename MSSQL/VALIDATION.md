@@ -145,3 +145,18 @@ Validation status may advance to `tested` only with recorded environment and res
 - [Metadata visibility](https://learn.microsoft.com/en-us/sql/relational-databases/security/metadata-visibility-configuration)
 - [System.Data.SqlClient connection strings](https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlconnection.connectionstring)
 - [Security policy](../SECURITY.md)
+
+## QA-FIX-02 — diagnostic privacy (2026-12-14)
+
+Addresses SEC-001. PowerShell query failure `Diagnostic` and each `SqlErrors.Message` now use fixed text; Number, Severity and State remain available. Setup, connection, preflight and cleanup exceptions terminate with fixed explanations. The native SQL generator and committed `collect-all.sql` now return `ERROR_NUMBER()` and a fixed diagnostic instead of `ERROR_MESSAGE()` for each catch block. Successful status and result schemas and all 61 domain queries remain unchanged. The generator and generated native file receive the same diagnostic change; the native PowerShell generation equality test is provided but not executed here.
+
+No raw-message switch is introduced. Native SQL clients can independently show server errors, informational messages or partial output; PowerShell error histories, provider traces and logs may also retain underlying exceptions. This change only limits the collector's explicit diagnostic output; it does not sanitize the client, host, or evidence values. Protect all assessment output. Existing README wording will be reconciled at release consolidation.
+
+| Test | Result |
+| --- | --- |
+| 61 generated catch blocks preserve numeric error codes and use fixed messages | Passed static comparison |
+| 61 original generated query bodies and source files unchanged | Passed static comparison |
+| `test-collector.ps1` native syntax, inventory, exact SQL regeneration and diagnostic source checks | Included; pending PowerShell execution |
+| Native SQL Server/provider errors with synthetic sensitive text, connection/preflight and cleanup failures | Pending |
+
+Run `./MSSQL/test-collector.ps1` offline. In an authorized lab, provoke controlled permission/timeout/preflight errors with synthetic markers; verify structured diagnostic output excludes those markers, statuses remain accurate, and separate native-client streams are protected. Native SQL and PowerShell execution were unavailable during QA-FIX-02.
