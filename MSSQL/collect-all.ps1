@@ -117,7 +117,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         SELECT N'$id' AS CheckId, N'error' AS CollectionStatus,
-            ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS Diagnostic;
+            ERROR_NUMBER() AS ErrorNumber, CAST(N'Query execution failed; consult protected local diagnostics if authorized.' AS nvarchar(4000)) AS Diagnostic;
     END CATCH;
 END;
 "@
@@ -169,31 +169,32 @@ if ($selected.Count -eq 0) { throw 'No automated checks selected.' }
 if ($PSVersionTable.PSEdition -ne 'Desktop' -or $PSVersionTable.PSVersion -lt [version]'5.1') {
     throw 'Online collection currently targets Windows PowerShell 5.1. Use the native SQL collector otherwise.'
 }
-Add-Type -AssemblyName System.Data
-$builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new()
-$builder.DataSource = $Server
-$builder.InitialCatalog = $Database
-$builder.IntegratedSecurity = $true
-$builder.Encrypt = $true
-$builder.TrustServerCertificate = $false
-$builder.ConnectTimeout = 15
-$builder.Pooling = $false
-$builder.ConnectRetryCount = 0
-$builder.ApplicationName = 'Technical Security Review'
-$conn = [System.Data.SqlClient.SqlConnection]::new($builder.ConnectionString)
-
-function Convert-EvidenceValue {
-    param($Value, [string]$ColumnName)
-    if ($Value -is [DBNull]) { return $null }
-    if ($Value -is [byte[]]) { return ('0x' + [BitConverter]::ToString($Value).Replace('-', '')) }
-    if ($Value -is [datetime]) {
-        if ($ColumnName -eq 'CollectedAtUtc') { $Value = [datetime]::SpecifyKind($Value, [DateTimeKind]::Utc) }
-        return $Value.ToString('o', [Globalization.CultureInfo]::InvariantCulture)
-    }
-    return $Value
-}
-
+$conn = $null
 try {
+    Add-Type -AssemblyName System.Data
+    $builder = [System.Data.SqlClient.SqlConnectionStringBuilder]::new()
+    $builder.DataSource = $Server
+    $builder.InitialCatalog = $Database
+    $builder.IntegratedSecurity = $true
+    $builder.Encrypt = $true
+    $builder.TrustServerCertificate = $false
+    $builder.ConnectTimeout = 15
+    $builder.Pooling = $false
+    $builder.ConnectRetryCount = 0
+    $builder.ApplicationName = 'Technical Security Review'
+    $conn = [System.Data.SqlClient.SqlConnection]::new($builder.ConnectionString)
+
+    function Convert-EvidenceValue {
+        param($Value, [string]$ColumnName)
+        if ($Value -is [DBNull]) { return $null }
+        if ($Value -is [byte[]]) { return ('0x' + [BitConverter]::ToString($Value).Replace('-', '')) }
+        if ($Value -is [datetime]) {
+            if ($ColumnName -eq 'CollectedAtUtc') { $Value = [datetime]::SpecifyKind($Value, [DateTimeKind]::Utc) }
+            return $Value.ToString('o', [Globalization.CultureInfo]::InvariantCulture)
+        }
+        return $Value
+    }
+
     $conn.Open()
     $preflight = $conn.CreateCommand()
     $preflight.CommandTimeout = $CommandTimeoutSeconds
@@ -221,8 +222,8 @@ SELECT DB_NAME() AS SelectedDatabase, CONVERT(nvarchar(128), SERVERPROPERTY('Ser
             throw 'Use a fresh session without active or implicit transactions.'
         }
     } finally {
-        if ($null -ne $preReader) { $preReader.Dispose() }
-        $preflight.Dispose()
+        try { if ($null -ne $preReader) { $preReader.Dispose() } }
+        finally { $preflight.Dispose() }
     }
 
     foreach ($check in $selected) {
@@ -265,17 +266,17 @@ SELECT DB_NAME() AS SelectedDatabase, CONVERT(nvarchar(128), SERVERPROPERTY('Ser
                 if ($sets.Count -eq 0) { throw 'Query returned no result-set schema.' }
             } catch {
                 $status = if ($rowCount -gt 0) { 'partial' } else { 'error' }
-                $diagnostic = $_.Exception.Message
+                $diagnostic = 'Query execution or result validation failed.'
                 $ex = $_.Exception
                 while ($null -ne $ex -and $ex -isnot [System.Data.SqlClient.SqlException]) { $ex = $ex.InnerException }
                 if ($ex -is [System.Data.SqlClient.SqlException]) {
                     foreach ($sqlError in $ex.Errors) {
-                        $sqlErrors.Add([pscustomobject]@{ Number=$sqlError.Number; Severity=$sqlError.Class; State=$sqlError.State; Message=$sqlError.Message })
+                        $sqlErrors.Add([pscustomobject]@{ Number=$sqlError.Number; Severity=$sqlError.Class; State=$sqlError.State; Message='SQL Server reported an error.' })
                     }
                 }
             } finally {
-                if ($null -ne $reader) { $reader.Dispose() }
-                $command.Dispose()
+                try { if ($null -ne $reader) { $reader.Dispose() } }
+                finally { $command.Dispose() }
             }
         }
         [pscustomobject]@{
@@ -285,6 +286,9 @@ SELECT DB_NAME() AS SelectedDatabase, CONVERT(nvarchar(128), SERVERPROPERTY('Ser
             Diagnostic = $diagnostic; SqlErrors = $sqlErrors.ToArray()
         }
     }
+} catch {
+    throw 'SQL Server setup, preflight or collection failed; collection stopped. No raw provider error returned.'
 } finally {
-    $conn.Dispose()
+    try { if ($null -ne $conn) { $conn.Dispose() } }
+    catch { throw 'SQL Server cleanup failed; collection stopped. No raw provider error returned.' }
 }
