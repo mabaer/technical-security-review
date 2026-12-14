@@ -1,6 +1,6 @@
 # SIEM Query Collection — Outlook
 
-Status: [Operational Query Collection foundation](../SIEM/README.md#operational-query-collection) established; Sentinel package 1 implemented (20 queries; native execution pending). The [Sentinel configuration review](../SIEM/Microsoft-Sentinel/README.md) is implemented separately (native validation pending).
+Status: [Operational Query Collection](../SIEM/README.md#operational-query-collection) initial implementation complete for v0.1.0 preview (117 queries, including 12 threat-specific; native execution pending). The [Sentinel configuration review](../SIEM/Microsoft-Sentinel/README.md) remains separate.
 
 ## Purpose
 
@@ -12,11 +12,13 @@ Maintain a practical reference of recurring operational queries used in SOC oper
 | --- | --- | --- |
 | Foundation | Shared format, platform navigation, validation and threat-pack conventions | Established |
 | Sentinel package 1 | Alerts and incidents; IOC search; identity investigation; host investigation | Implemented; static review (20 queries) |
-| Sentinel package 2 | Network and email investigation; log source health; data ingestion | Planned |
-| Sentinel package 3 | Data quality; detection coverage; SOC metrics; inventory/validation consolidation | Planned |
-| Defender XDR | Platform-specific operational queries in applicable categories | Planned |
-| Threat packs | Source-backed, time-sensitive packs when useful public intelligence exists | Planned; no pack allocated |
-| Repository review | Cross-links, consistency, validation inventory and release preparation | Planned |
+| Sentinel package 2 | Network and email investigation; log source health; data ingestion | Implemented; static review (20 queries) |
+| Sentinel package 3 | Data quality; detection coverage; SOC metrics | Implemented; static review (15 queries) |
+| Defender XDR | Platform-specific operational queries across 10 categories | Implemented; static review (50 queries) |
+| Threat packs | Source-backed vulnerability, campaign and malware references | Implemented; 3 archived packs (12 queries) |
+| Repository review | Cross-links, consistency, validation inventory and release preparation | Initial desk review and offline regression complete; see [release validation](RELEASE_VALIDATION.md) |
+| Native validation | Parser, synthetic and authorized target execution | Outstanding |
+| Future expansion | Additional threat packs and meaningful platform-specific use cases | As needed; no committed cadence |
 
 Package boundaries are a proposed implementation order, not a commitment to query counts or unsupported data sources. Defender XDR does not need workspace-ingestion categories unless a meaningful native use case exists. Avoid creating empty category directories.
 
