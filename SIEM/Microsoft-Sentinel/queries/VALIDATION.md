@@ -1,6 +1,6 @@
 # Microsoft Sentinel — Operational Query Validation
 
-Packages 1–3: 55 queries statically reviewed against linked vendor documentation; no native parser or workspace execution. This record is independent of configuration review validation.
+Packages 1–3: 55 recurring queries; initial threat packs: 7 additional queries. Statically reviewed against linked documentation; no native parser or workspace execution. This record is independent of configuration review validation.
 
 | Query ID | Status | Static/schema review | Native execution | Environment/date | Limitations |
 | --- | --- | --- | --- | --- | --- |
@@ -59,6 +59,13 @@ Packages 1–3: 55 queries statically reviewed against linked vendor documentati
 | SENTINEL-QRY-053 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-054 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
 | SENTINEL-QRY-055 | `static_reviewed` | Documented SecurityIncident; header, guards, schema and semantics inspected | Not run | Static review 2026-12-14; no workspace | See query header |
+| SENTINEL-QRY-056 | `static_reviewed` | Documented DeviceFileEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no workspace | Archived pack; see query header and pack README |
+| SENTINEL-QRY-057 | `static_reviewed` | Documented W3CIISLog; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no workspace | Archived pack; see query header and pack README |
+| SENTINEL-QRY-058 | `static_reviewed` | Documented DnsEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no workspace | Archived pack; see query header and pack README |
+| SENTINEL-QRY-059 | `static_reviewed` | Documented DeviceNetworkEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no workspace | Archived pack; see query header and pack README |
+| SENTINEL-QRY-060 | `static_reviewed` | Documented DeviceFileEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no workspace | Archived pack; see query header and pack README |
+| SENTINEL-QRY-061 | `static_reviewed` | Documented DeviceFileEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no workspace | Archived pack; see query header and pack README |
+| SENTINEL-QRY-062 | `static_reviewed` | Documented DeviceProcessEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no workspace | Archived pack; see query header and pack README |
 
 Add one row per published query (including threat-pack queries for this platform). The query header must match its status here. Record evidence without tenant identifiers, real user/device inputs or raw results. Status definitions: [query authoring conventions](../../../docs/QUERY_TEMPLATE.md#validation-and-lifecycle).
 
@@ -112,3 +119,18 @@ Package 2 does not modify existing query files or configuration review files. RE
 | All | Start-inclusive/end-exclusive boundaries, reversed interval, authorized scope and editor range, source availability and result limits; do not interpret zero rows as proof of absence. |
 
 Package 3 completes the initial eleven Sentinel operational query categories. All previous queries and configuration files remain unchanged. README inventories and statistics are deferred to release consolidation. No native parser, synthetic KQL execution or authenticated workspace test was performed.
+
+## Initial threat packs — native test plan (pending)
+
+| Query ID | Representative positive and negative cases |
+| --- | --- |
+| SENTINEL-QRY-056 | Current name, previous name, case variants, other server, unrelated names, placeholder/empty input; confirm exact recorded device name. |
+| SENTINEL-QRY-057 | Exact path, virtual directory, mixed case, unrelated suffix, encoded path limitation, alternate server, placeholder/empty input; status codes do not prove execution. |
+| SENTINEL-QRY-058 | Root, true subdomain, uppercase/trailing dot, lookalike suffix and prefixed lookalike, blank value, failed lookup; check sinkhole interpretation. |
+| SENTINEL-QRY-059 | Full URL, bare FQDN, uppercase/trailing dot, explicit port, lookalike suffix/prefix, unrelated URL path, missing or malformed URL; confirm host parsing in engine. |
+| SENTINEL-QRY-060 | Each published hash, uppercase variant, absent/other SHA256, legitimate DLL with same name and different hash, renamed matching file; verify no match solely by filename. |
+| SENTINEL-QRY-061 | Each listed SHA1, uppercase variant, unrelated/missing SHA1, matching hash under renamed file, hash present only on initiating process; inspect event semantics. |
+| SENTINEL-QRY-062 | Each listed SHA1, uppercase variant, unrelated/missing SHA1, matching hash under renamed file, hash present only on initiating process; inspect event semantics. |
+| All | Verify inclusive start/exclusive end and reversed time window; missing/denied/empty tables, retained historical data, result caps and performance. Compare expected and observed results with synthetic fixtures or authorized tenant data; never commit customer data. |
+
+All new pack queries are archived intelligence references with `static_reviewed` technical status. Source indicators were checked against the public references on 2026-12-14; no native parser, fixture or authenticated execution tests were run. Existing README inventories are intentionally deferred to release consolidation.
