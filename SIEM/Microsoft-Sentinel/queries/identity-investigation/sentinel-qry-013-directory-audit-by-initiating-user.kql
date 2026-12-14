@@ -1,0 +1,28 @@
+// ID: SENTINEL-QRY-013
+// Title: Directory Audit by Initiating User
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: identity-investigation
+// Purpose: Find Entra directory audit records initiated by a specified UPN.
+// Tables: AuditLogs
+// Prerequisites: Authorized workspace log access; populated AuditLogs analytics-tier table(s) and required source telemetry.
+// Inputs: p_UserPrincipalName (string, required; Full UPN, e.g. analyst@example.invalid); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching audit record with actor, operation and result.
+// Limitations: Matches InitiatedBy.user.userPrincipalName only; app-initiated operations and target-only matches excluded. Nested field population may vary; no raw modifiedProperties. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs; https://learn.microsoft.com/en-us/graph/api/resources/auditactivityinitiator?view=graph-rest-1.0; https://learn.microsoft.com/en-us/graph/api/resources/useridentity?view=graph-rest-1.0
+// Parameters
+let p_UserPrincipalName = "REPLACE_WITH_USER";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_UserPrincipalName)) and p_UserPrincipalName != "REPLACE_WITH_USER";
+// Query
+AuditLogs
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| extend ActorUPN = tostring(InitiatedBy.user.userPrincipalName)
+| where ActorUPN =~ p_UserPrincipalName
+| project TimeGenerated, ActivityDateTime, Id, ActorUPN, OperationName, Result, CorrelationId
+| order by TimeGenerated desc

@@ -1,0 +1,28 @@
+// ID: SENTINEL-QRY-009
+// Title: URL in Endpoint Network Events
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: ioc-search
+// Purpose: Find network records containing a specific complete recorded URL.
+// Tables: DeviceNetworkEvents
+// Prerequisites: Authorized workspace log access; populated DeviceNetworkEvents analytics-tier table(s) and required source telemetry.
+// Inputs: p_Url (string, required; Complete recorded HTTP(S) URL, e.g. https://indicator.example.invalid/path); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching network event; URL itself omitted because it is already known.
+// Limitations: Exact case-sensitive string comparison; no URL decoding, canonicalization, redirect following, host-only match or fragment/query normalization. RemoteUrl may hold only a hostname. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicenetworkevents
+// Parameters
+let p_Url = "REPLACE_WITH_URL";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_Url)) and p_Url != "REPLACE_WITH_URL";
+// Query
+DeviceNetworkEvents
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where p_Url startswith "https://" or p_Url startswith "http://"
+| where RemoteUrl == p_Url
+| project TimeGenerated, DeviceId, DeviceName, ActionType, RemoteIP, RemotePort, InitiatingProcessFileName
+| order by TimeGenerated desc

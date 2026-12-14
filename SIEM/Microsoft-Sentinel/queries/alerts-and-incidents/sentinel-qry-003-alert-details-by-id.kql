@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-003
+// Title: Alert Details by ID
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: alerts-and-incidents
+// Purpose: Find recorded alert versions for a known system alert ID.
+// Tables: SecurityAlert
+// Prerequisites: Authorized workspace log access; populated SecurityAlert analytics-tier table(s) and required source telemetry.
+// Inputs: p_SystemAlertId (string, required; SystemAlertId from SecurityAlert); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching alert record, with status and activity timestamps.
+// Limitations: Exact case-insensitive SystemAlertId; not VendorOriginalId. Does not export raw Entities, ExtendedProperties or alert descriptions. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert
+// Parameters
+let p_SystemAlertId = "REPLACE_WITH_ALERT_ID";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_SystemAlertId)) and p_SystemAlertId != "REPLACE_WITH_ALERT_ID";
+// Query
+SecurityAlert
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where SystemAlertId =~ p_SystemAlertId
+| project TimeGenerated, SystemAlertId, AlertName, AlertSeverity, ProviderName, ProductName, CompromisedEntity, StartTime, EndTime, Status, AlertType, VendorOriginalId
+| order by TimeGenerated desc

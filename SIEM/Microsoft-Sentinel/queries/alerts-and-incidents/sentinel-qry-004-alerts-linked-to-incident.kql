@@ -1,0 +1,41 @@
+// ID: SENTINEL-QRY-004
+// Title: Alerts Linked to Incident
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: alerts-and-incidents
+// Purpose: Resolve alert IDs in the latest observed snapshot of a specific incident number.
+// Tables: SecurityIncident, SecurityAlert
+// Prerequisites: Authorized workspace log access; populated SecurityIncident, SecurityAlert analytics-tier table(s) and required source telemetry.
+// Inputs: p_IncidentNumber (int, required, default 0 invalid; Positive Sentinel incident number); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 7d)
+// Time: TimeGenerated; last 7d UTC by default; inclusive start, exclusive end. Incident TimeGenerated is ingestion time, not incident creation or activity time.
+// Output: One row per distinct linked ID with latest matching alert record in the window; unmatched IDs are retained.
+// Limitations: Both tables required; the window bounds incident ingestion and alert TimeGenerated independently. Old alerts or snapshots may be outside it. Tied snapshot timestamps are nondeterministic; incident numbers scoped to workspace. No rows can mean absent snapshot or empty AlertIds. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityincident; https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/kusto/query/arg-max-aggregation-function; https://learn.microsoft.com/en-us/kusto/query/join-leftouter
+// Parameters
+let p_IncidentNumber = 0;
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+let inputValid = p_IncidentNumber > 0;
+// Query
+let linkedAlerts = SecurityIncident
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where IncidentNumber == p_IncidentNumber and isnotempty(IncidentName)
+| summarize arg_max(TimeGenerated, AlertIds) by IncidentName, IncidentNumber
+| mv-expand LinkedAlertId = AlertIds to typeof(string)
+| where isnotempty(LinkedAlertId)
+| extend AlertKey = tolower(LinkedAlertId)
+| summarize by IncidentName, IncidentNumber, AlertKey;
+let alertRecords = SecurityAlert
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where isnotempty(SystemAlertId)
+| extend AlertKey = tolower(SystemAlertId)
+| summarize arg_max(TimeGenerated, AlertName, AlertSeverity, ProviderName, ProductName, Status) by AlertKey
+| project AlertKey, AlertTime=TimeGenerated, AlertName, AlertSeverity, ProviderName, ProductName, AlertStatus=Status;
+linkedAlerts
+| join kind=leftouter (alertRecords) on AlertKey
+| project IncidentName, IncidentNumber, LinkedAlertId=AlertKey, AlertFound=isnotnull(AlertTime), AlertTime, AlertName, AlertSeverity, ProviderName, ProductName, AlertStatus
+| order by AlertTime desc

@@ -1,0 +1,28 @@
+// ID: SENTINEL-QRY-019
+// Title: Windows Logon Events by Computer
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: host-investigation
+// Purpose: Find collected Windows Security 4624/4625 logon records for a specific computer.
+// Tables: SecurityEvent
+// Prerequisites: Authorized workspace log access; populated SecurityEvent analytics-tier table(s) and required source telemetry.
+// Inputs: p_ComputerName (string, required; Exact recorded Computer value, e.g. workstation.example.invalid); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching security event with target account and recorded logon context.
+// Limitations: Exact case-insensitive Computer value; requires collection of 4624/4625 and populated mapped fields. Does not cover every authentication event or distinguish unique sessions. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent; https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624; https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625
+// Parameters
+let p_ComputerName = "REPLACE_WITH_COMPUTER";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_ComputerName)) and p_ComputerName != "REPLACE_WITH_COMPUTER";
+// Query
+SecurityEvent
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where Computer =~ p_ComputerName
+| where EventID in (4624, 4625)
+| project TimeGenerated, Computer, EventID, Activity, TargetUserName, TargetDomainName, LogonType, IpAddress
+| order by TimeGenerated desc

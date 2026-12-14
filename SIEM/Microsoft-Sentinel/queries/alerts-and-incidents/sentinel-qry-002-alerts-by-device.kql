@@ -1,0 +1,32 @@
+// ID: SENTINEL-QRY-002
+// Title: Alerts by Device
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: alerts-and-incidents
+// Purpose: Find alerts with a top-level host entity matching a recorded device name.
+// Tables: SecurityAlert
+// Prerequisites: Authorized workspace log access; SecurityAlert with populated top-level host entities. Provider serialization varies.
+// Inputs: p_DeviceName (string, required; Exact recorded device FQDN, e.g. workstation.example.invalid); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching alert record; IDs may repeat.
+// Limitations: Exact case-insensitive HostName or reconstructed HostName.DnsDomain; short names can be ambiguous; excludes unmapped, nested and ID-only entities. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/azure/sentinel/entities-reference; https://learn.microsoft.com/en-us/kusto/query/mv-apply-operator
+// Parameters
+let p_DeviceName = "REPLACE_WITH_DEVICE";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_DeviceName)) and p_DeviceName != "REPLACE_WITH_DEVICE";
+// Query
+SecurityAlert
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| mv-apply Entity = parse_json(Entities) on (
+    where tostring(Entity.Type) =~ "host"
+    | extend Host = tostring(Entity.HostName), Domain = tostring(Entity.DnsDomain)
+    | where Host =~ p_DeviceName or (isnotempty(Host) and isnotempty(Domain) and strcat(Host, ".", Domain) =~ p_DeviceName)
+    | take 1
+)
+| project TimeGenerated, SystemAlertId, AlertName, AlertSeverity, ProviderName, ProductName, CompromisedEntity, StartTime, EndTime
+| order by TimeGenerated desc

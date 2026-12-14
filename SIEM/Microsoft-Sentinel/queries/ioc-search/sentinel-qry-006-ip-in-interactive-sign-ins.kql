@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-006
+// Title: IP in Interactive Sign-ins
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: ioc-search
+// Purpose: Find interactive sign-in records using a known source IP.
+// Tables: SigninLogs
+// Prerequisites: Authorized workspace log access; populated SigninLogs analytics-tier table(s) and required source telemetry.
+// Inputs: p_IPAddress (string, required; One exact IPv4 or IPv6 string, e.g. 192.0.2.10); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching sign-in record.
+// Limitations: Exact textual IP comparison, case-insensitive; no CIDR, IPv6 canonicalization, proxy expansion or non-interactive logs. Shared addresses may represent unrelated users. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+// Parameters
+let p_IPAddress = "REPLACE_WITH_IP";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_IPAddress)) and p_IPAddress != "REPLACE_WITH_IP";
+// Query
+SigninLogs
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| where IPAddress =~ p_IPAddress
+| project TimeGenerated, UserPrincipalName, IPAddress, AppDisplayName, ResultType, UserId
+| order by TimeGenerated desc

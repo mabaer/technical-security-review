@@ -1,0 +1,32 @@
+// ID: SENTINEL-QRY-001
+// Title: Alerts by User
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: alerts-and-incidents
+// Purpose: Find alerts whose mapped top-level account entity matches a full UPN.
+// Tables: SecurityAlert
+// Prerequisites: Authorized workspace log access; SecurityAlert records with populated top-level account entities using documented Name and UPNSuffix fields. Provider serialization varies.
+// Inputs: p_UserPrincipalName (string, required; Full UPN, e.g. analyst@example.invalid); p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per matching alert record; alert IDs may repeat.
+// Limitations: Matches Name + UPNSuffix and legacy full Name only; excludes unmapped, nested, object-ID-only and alias-only accounts; not all alerts for a person. Same UPN across tenants may be ambiguous. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/azure/sentinel/entities-reference; https://learn.microsoft.com/en-us/kusto/query/mv-apply-operator
+// Parameters
+let p_UserPrincipalName = "REPLACE_WITH_USER";
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+let inputValid = isnotempty(trim(@"\s+", p_UserPrincipalName)) and p_UserPrincipalName != "REPLACE_WITH_USER";
+// Query
+SecurityAlert
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime and inputValid
+| mv-apply Entity = parse_json(Entities) on (
+    where tostring(Entity.Type) =~ "account"
+    | extend EntityName = tostring(Entity.Name), Suffix = tostring(Entity.UPNSuffix)
+    | where EntityName =~ p_UserPrincipalName or (isnotempty(EntityName) and isnotempty(Suffix) and strcat(EntityName, "@", Suffix) =~ p_UserPrincipalName)
+    | take 1
+)
+| project TimeGenerated, SystemAlertId, AlertName, AlertSeverity, ProviderName, ProductName, CompromisedEntity, StartTime, EndTime
+| order by TimeGenerated desc
