@@ -36,7 +36,7 @@ Packages 1–3: 50 recurring queries; initial threat packs: 5 additional queries
 | DEFENDERXDR-QRY-030 | `static_reviewed` | Documented EmailPostDeliveryEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-031 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-032 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
-| DEFENDERXDR-QRY-033 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-033 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed; QA03-002 whole-inventory guard reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-034 | `static_reviewed` | Documented DeviceInfo; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-035 | `static_reviewed` | Documented DeviceProcessEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-036 | `static_reviewed` | Documented DeviceFileEvents; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
@@ -93,7 +93,7 @@ Package 1 adds four recurring-query categories. README inventories and statistic
 | 021–025 | Exact FQDN vs short name, same filename on different devices, missing UPN and process name, port 1/65535 and invalid -1/0/65536, same remote destination with different protocols/actions, empty remote IP and URL, repeated event rows. |
 | 026–030 | FROM vs envelope sender, aliases and expanded recipients, valid SHA256 vs malformed hash and missing field, exact URL case, known network ID vs InternetMessageId, multiple recipients/actions, failed vs successful remediation. |
 | 031–032, 034 | Multiple snapshots, newest onboarding status, missing state, tied timestamps, empty device IDs, old records and cutoff equality, merged IDs, no observed device in window. |
-| 033 | Known expected ID with recent snapshot, stale or absent ID, duplicates, empty/placeholder list, mixed valid and placeholder items, renamed/merged IDs, invalid recent window; independently confirm access and DeviceInfo population. |
+| 033 | Known expected ID with recent snapshot, stale or absent ID, duplicates, empty/placeholder list, mixed valid and placeholder items (reject entire input), renamed/merged IDs, invalid recent window; independently confirm access and DeviceInfo population. |
 | 035 | Active and idle devices, no records in interval, multiple process events, renamed IDs, confirm no heartbeat or offline inference. |
 | 036–040 | All populated, partly populated and all-empty fields, overlapping missing counts, action/direction grouping, local/service accounts, no rows, expected percentage denominator and rounding. |
 | All | Start-inclusive/end-exclusive boundaries; reversed interval; unchanged/empty/whitespace-only required inputs where applicable; missing/denied telemetry; query scope, editor time range and result caps. Record expected vs observed outcomes and performance without customer data in Git. |
@@ -127,3 +127,7 @@ Package 3 adds 10 recurring queries (041–050), completing the initial ten-cate
 | All | Verify inclusive start/exclusive end and reversed time window; missing/denied/empty tables, retained historical data, result caps and performance. Compare expected and observed results with synthetic fixtures or authorized tenant data; never commit customer data. |
 
 All new pack queries are archived intelligence references with `static_reviewed` technical status. Source indicators were checked against the public references on 2026-12-14; no native parser, fixture or authenticated execution tests were run. Existing README inventories are intentionally deferred to release consolidation.
+
+## QA-FIX-03 — expected-inventory input (2026-12-14)
+
+DEFENDERXDR-QRY-033 retains its ID and evidence contract. Validate the original array items before casting/deduplication; invalid lists must not produce results for a valid subset. Static review only. Native test cases: all expected IDs observed, one missing, exact duplicates, mixed valid/placeholder (including case variants), blank or whitespace-only string, surrounding whitespace, number, boolean, null, nested array/object, empty array, non-array dynamic scalar/bag, and reversed interval or invalid recent window. Valid IDs use exact string matching. Invalid inputs return no rows; distinguish this from a valid inventory with no observed gaps by inspecting inputs and telemetry independently. Native parser, synthetic execution and authorized tenant tests pending.
