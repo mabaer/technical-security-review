@@ -1,6 +1,6 @@
 # Linux Security Review
 
-**Status: Draft.** Native Bash syntax and initial Debian container execution have been checked. Full host and cross-distribution validation remain pending; see [VALIDATION.md](VALIDATION.md).
+**Status: Implemented for v0.1.0 preview.** Native Bash syntax, 11 offline orchestration regression tests and initial Debian container execution have been checked. Full host and cross-distribution validation remain pending; see [VALIDATION.md](VALIDATION.md).
 
 A collection of independently usable commands and optional Bash scripts for authorized Linux configuration reviews. The focus is technical evidence, not compliance scoring, exploitation or automatic remediation. See the shared [design principles](../docs/DESIGN_PRINCIPLES.md).
 
@@ -127,7 +127,7 @@ CollectionStatus: collected
 | `not_applicable` | Check explicitly determined it was not applicable. |
 | `error` | Other collection failure. |
 
-Unselected checks have no result block. An unexpected child failure may leave a missing or incomplete block; the collector reports its exit code on stderr rather than inventing evidence or a status. Compare expected check IDs with complete result blocks. This is human-readable text, not JSON or a robust machine-parsing protocol; configuration values can contain unusual text. No automatic security verdicts are produced.
+Unselected checks have no result block. The central collector streams evidence and verifies the expected result envelope and child exit code together; missing, truncated, duplicate or inconsistent blocks count as incomplete. An unexpected child failure may still leave partial output; inspect diagnostics and compare expected IDs with complete result blocks. This is human-readable text, not JSON or a robust machine-parsing protocol; configuration values can contain unusual text. No automatic security verdicts are produced.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -162,3 +162,7 @@ Replace paths with approved local destinations; avoid overwriting existing evide
 Add a stable ID and concise check documentation first, using the [check template](../docs/CHECK_TEMPLATE.md). Automation is optional. For an automated check, update its domain script's implementation and native discovery metadata; the full collector discovers it automatically. New domain scripts must implement the existing interface, emit exactly three tab-separated inventory fields per check, keep discovery offline, preserve collection statuses and return the documented exit codes. Add the domain to this table and update validation notes when appropriate. Keep IDs unique across the platform. No generator or duplicated full-collector implementation is required.
 
 See [VALIDATION.md](VALIDATION.md) for tested environments and outstanding compatibility work.
+
+## Regression tests
+
+Run the [offline harness](test-collector.py) from the repository root: `python3 Linux/test-collector.py`. Offline synthetic tests passed; native target testing is still required. See [VALIDATION.md](VALIDATION.md) for the recorded scope and limitations.
