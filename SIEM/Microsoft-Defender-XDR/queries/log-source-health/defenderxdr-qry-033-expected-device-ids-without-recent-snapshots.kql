@@ -7,31 +7,38 @@
 // Purpose: Compare analyst-provided expected device IDs against observed recent device records.
 // Tables: DeviceInfo
 // Prerequisites: Authorized Defender tenant, Advanced Hunting read access and relevant workload telemetry. DeviceInfo records from applicable Defender services; MDE onboarding and sensor fields require applicable endpoint telemetry.
-// Inputs: p_ExpectedDeviceIds (required dynamic array of exact recorded Defender DeviceId strings; replace placeholder); p_RecentWindow (optional positive timespan; default 24h; at most search window); p_StartTime and p_EndTime (optional datetime; last 14d by default).
+// Inputs: p_ExpectedDeviceIds (required nonempty dynamic array of exact recorded Defender DeviceId strings, no surrounding whitespace; replace all placeholders); p_RecentWindow (optional positive timespan; default 24h; at most search window); p_StartTime and p_EndTime (optional datetime; last 14d by default).
 // Time: Timestamp in UTC; start inclusive, end exclusive, in each event branch.
 // Output: Expected device IDs with no observed DeviceInfo record in the recent window.
-// Limitations: Only exact Defender DeviceId strings, not names or Entra IDs; no merged ID resolution. Empty/placeholder items are discarded. Incomplete inventory, RBAC, missing source or retention can produce apparent gaps; verify DeviceInfo is available and populated independently. Not proof that devices are offline. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
+// Limitations: Only exact Defender DeviceId strings, not names or Entra IDs; no merged ID resolution. Rejects the entire inventory if empty, not an array, or containing null, non-string, blank, surrounding-whitespace or placeholder items; invalid inputs return no rows, not a positive health result. Duplicate exact IDs are collapsed. Incomplete inventory, RBAC, missing source or retention can produce apparent gaps; verify DeviceInfo is available and populated independently. Not proof that devices are offline. Results depend on available telemetry, permissions, retention, editor time range and result limits; no hits do not prove absence.
 // Validation: static_reviewed
-// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table
+// References: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table; https://learn.microsoft.com/en-us/kusto/query/array-length-function; https://learn.microsoft.com/en-us/kusto/query/gettype-function; https://learn.microsoft.com/en-us/kusto/query/mv-expand-operator
 // Parameters
 let p_ExpectedDeviceIds = dynamic(["REPLACE_WITH_DEVICE_ID"]);
 let p_RecentWindow = 24h;
 let p_StartTime = ago(14d);
 let p_EndTime = now();
 // Query
-let expected = print IDs = p_ExpectedDeviceIds
-| mv-expand ID = IDs to typeof(string)
-| where isnotempty(trim(@"\s+", ID)) and ID != "REPLACE_WITH_DEVICE_ID"
-| distinct DeviceId = ID;
+let inventoryItems = print IDs = iff(coalesce(array_length(p_ExpectedDeviceIds), 0) > 0, p_ExpectedDeviceIds, dynamic([]))
+| mv-expand ID = IDs
+| extend DeviceId = tostring(ID)
+| extend ItemValid = gettype(ID) == "string" and isnotempty(trim(@"\s+", DeviceId))
+    and DeviceId == trim(@"\s+", DeviceId) and DeviceId !~ "REPLACE_WITH_DEVICE_ID";
+let inventoryValid = toscalar(inventoryItems
+| summarize Total = count(), Valid = countif(ItemValid)
+| project Total > 0 and Total == Valid);
+let expected = inventoryItems
+| where inventoryValid and ItemValid
+| distinct DeviceId;
 let observed = DeviceInfo
 | where Timestamp >= p_StartTime and Timestamp < p_EndTime
-| where p_StartTime < p_EndTime
+| where p_StartTime < p_EndTime and inventoryValid
 | where p_RecentWindow > 0s and p_RecentWindow <= (p_EndTime - p_StartTime)
 | where Timestamp >= p_EndTime - p_RecentWindow
 | where DeviceId in (expected)
 | summarize LastRecorded = max(Timestamp) by DeviceId;
 expected
-| where p_StartTime < p_EndTime
+| where p_StartTime < p_EndTime and inventoryValid
 | where p_RecentWindow > 0s and p_RecentWindow <= (p_EndTime - p_StartTime)
 | join kind=leftanti observed on DeviceId
 | extend RecentWindowStart = p_EndTime - p_RecentWindow, RecentWindowEnd = p_EndTime
