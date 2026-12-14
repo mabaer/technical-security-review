@@ -1,63 +1,36 @@
 # SIEM Query Collection — Outlook
 
-Status: [Microsoft Sentinel configuration review](../SIEM/Microsoft-Sentinel/README.md) implemented (static review; native validation pending). The separate Operational Query Collection remains planned. This note records the intended query expansion of Technical Security Review (TSR).
+Status: [Operational Query Collection foundation](../SIEM/README.md#operational-query-collection) established; no query content published. The [Sentinel configuration review](../SIEM/Microsoft-Sentinel/README.md) is implemented separately (native validation pending).
 
 ## Purpose
 
-Maintain a practical, lightweight reference of recurring SIEM and security analytics queries used during SOC operations, incident response, and technical assessments. Each query should be independently reusable and easy to customize. Start with Microsoft Sentinel KQL; keep Microsoft Defender XDR queries separate because their schema and execution environment differ. Add Splunk, Elastic or other platforms only when content exists.
+Maintain a practical reference of recurring operational queries used in SOC operations, incident response and technical assessments. Start with Sentinel workspace KQL, then native Defender XDR advanced hunting. Add other platforms only when content exists. See [query authoring conventions](QUERY_TEMPLATE.md) for the current structure, categories, IDs and validation methodology.
 
-## Proposed structure
+## Roadmap
 
-```text
-SIEM/
-  Microsoft-Sentinel/
-    checks/                     # SIEM configuration review
-    queries/                    # recurring operational queries
-      ioc-search.md
-      log-source-health.md
-      data-ingestion.md
-      host-investigation.md
-      identity-investigation.md
-      detection-coverage.md
-      data-quality.md
-  Microsoft-Defender-XDR/
-    queries/
-  Splunk/
-    queries/
-  Elastic/
-    queries/
-```
+| Phase | Scope | Status |
+| --- | --- | --- |
+| Foundation | Shared format, platform navigation, validation and threat-pack conventions | Established |
+| Sentinel package 1 | Alerts and incidents; IOC search; identity investigation; host investigation | Planned |
+| Sentinel package 2 | Network and email investigation; log source health; data ingestion | Planned |
+| Sentinel package 3 | Data quality; detection coverage; SOC metrics; inventory/validation consolidation | Planned |
+| Defender XDR | Platform-specific operational queries in applicable categories | Planned |
+| Threat packs | Source-backed, time-sensitive packs when useful public intelligence exists | Planned; no pack allocated |
+| Repository review | Cross-links, consistency, validation inventory and release preparation | Planned |
 
-This is a conceptual structure, not a requirement to create empty directories. Defender XDR is a related security analytics platform, not a standalone SIEM.
+Package boundaries are a proposed implementation order, not a commitment to query counts or unsupported data sources. Defender XDR does not need workspace-ingestion categories unless a meaningful native use case exists. Avoid creating empty category directories.
 
-## Initial backlog
+## Priority use cases
 
-| Category | Questions |
-| --- | --- |
-| IOC search | Was a URL, domain, IP, hash or other indicator observed? Which tables contain matches? |
-| Log source health | Did a particular host provide logs? When was it last seen by table? Which expected sources stopped reporting? |
-| Data ingestion | How much data is ingested per table? Which sources changed volume unexpectedly? |
-| Data quality | What is the ingestion delay? Are important fields populated? |
-| Host investigation | What network, process and authentication activity is associated with a host? |
-| Identity investigation | Where and when did a user authenticate? |
-| Detection coverage | Which rules generated alerts? Is the required telemetry available for a detection use case? |
-| Configuration review | Review RBAC, data connector configuration, retention, analytics rules and auditing independently of operational queries. |
+- Alerts for a specific user/device/timeframe, including incident correlation when supported.
+- Exact and normalized IP/domain/URL/hash matching; bounded broad discovery only when needed, followed by table-specific searches.
+- Last log receipt by host/table, expected sources that stopped reporting, ingestion volumes and deviations, ingestion lag and field completeness.
+- Host, identity, network and email investigations; observed detection activity, telemetry prerequisites and interpretable SOC metrics.
 
-## Lightweight query format
-
-Use a stable query ID (e.g. `SENTINEL-QRY-001`), descriptive title, one or two sentences, a copyable query, and short notes/references where relevant. Automation is not required. Include the intended platform, tables, time window, placeholders and material limitations. Do not mix operational query IDs with configuration check IDs.
-
-## Example questions and caveats
-
-- URL search: start with a short, explicit time window and a literal test URL; identify matching tables before querying a specific schema. Broad searches can be expensive, and encoded or truncated values may not match.
-- Host log availability: distinguish agent heartbeat from actual records in the expected security log tables. Group by a reliable host identifier and table where possible. Missing events do not prove an outage; source coverage, retention, permissions, filters and ingestion delay may explain gaps.
-- Stale log sources: compare against an expected source inventory; a query restricted to recently observed sources cannot discover a source that never reported in that window.
-- Keep real organizational hostnames, tenant identifiers, user identities, tokens, incident data and proprietary query content out of the public repository. Use synthetic placeholders and generic query logic.
-- Queries are read-only but can consume capacity, incur query charges, produce sensitive results and generate audit records. Use narrow time ranges and authorized workspaces. Record platform/schema validation before claiming a query is tested.
+Distinguish agent heartbeat from security telemetry. Compare stale sources against an expected inventory; a recently observed set cannot reveal a source that never reported. Absence of results does not prove absence of activity or detection coverage. See the platform-specific query READMEs for actual inventory and limitations.
 
 ## References
 
-- [KQL search operator](https://learn.microsoft.com/en-us/kusto/query/search-operator)
-- [Common tasks with KQL for Microsoft Sentinel](https://learn.microsoft.com/en-us/kusto/query/tutorials/common-tasks-microsoft-sentinel)
+- [Sentinel query tasks](https://learn.microsoft.com/en-us/kusto/query/tutorials/common-tasks-microsoft-sentinel)
+- [Advanced hunting overview](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview)
 - [Azure Monitor Heartbeat table](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/heartbeat)
-- [Azure Monitor log query optimization](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/query-optimization)
