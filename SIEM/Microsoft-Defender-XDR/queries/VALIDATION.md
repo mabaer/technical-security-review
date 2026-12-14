@@ -1,6 +1,6 @@
 # Microsoft Defender XDR — Operational Query Validation
 
-Packages 1–3: 50 query IDs allocated and statically reviewed against public Microsoft Learn schemas. No native parsing or execution performed. This record is independent of configuration review validation.
+Packages 1–3: 50 recurring queries; initial threat packs: 5 additional queries. Static/schema review only; no native parser or tenant execution.
 
 | Query ID | Status | Static/schema review | Native execution | Environment/date | Limitations |
 | --- | --- | --- | --- | --- | --- |
@@ -54,6 +54,11 @@ Packages 1–3: 50 query IDs allocated and statically reviewed against public Mi
 | DEFENDERXDR-QRY-048 | `static_reviewed` | Documented AlertInfo, AlertEvidence; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-049 | `static_reviewed` | Documented AlertInfo, AlertEvidence; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
 | DEFENDERXDR-QRY-050 | `static_reviewed` | Documented AlertInfo, AlertEvidence; header, filters and semantics reviewed | Not run | Static review 2026-12-14; no tenant | See query header |
+| DEFENDERXDR-QRY-051 | `static_reviewed` | Documented DeviceFileEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no tenant | Archived pack; see query header and pack README |
+| DEFENDERXDR-QRY-052 | `static_reviewed` | Documented DeviceNetworkEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no tenant | Archived pack; see query header and pack README |
+| DEFENDERXDR-QRY-053 | `static_reviewed` | Documented DeviceFileEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no tenant | Archived pack; see query header and pack README |
+| DEFENDERXDR-QRY-054 | `static_reviewed` | Documented DeviceFileEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no tenant | Archived pack; see query header and pack README |
+| DEFENDERXDR-QRY-055 | `static_reviewed` | Documented DeviceProcessEvents; source indicator and query semantics reviewed | Not run | Static review 2026-12-14; no tenant | Archived pack; see query header and pack README |
 
 Add one row per published query (including threat-pack queries for this platform). The query header must match its status here. Record evidence without tenant identifiers, real user/device inputs or raw results. Status definitions: [query authoring conventions](../../../docs/QUERY_TEMPLATE.md#validation-and-lifecycle).
 
@@ -109,3 +114,16 @@ Package 2 adds 20 recurring queries (021–040). Public native Advanced Hunting 
 | All | Start-inclusive/end-exclusive boundaries; reversed interval; missing/denied telemetry; query scope, editor time range and result caps. Record expected vs observed outcomes and performance without customer data in Git. |
 
 Package 3 adds 10 recurring queries (041–050), completing the initial ten-category Defender XDR collection. Public schemas were reviewed on 2026-12-14. No native parser, fixture, live tenant or performance tests were run. Alert metrics describe visible records only; they are not incident lifecycle or detection effectiveness measurements. README and roadmap updates remain deferred to release consolidation. The pre-existing blank line separating validation rows 020 and 021 was removed to restore one Markdown table.
+
+## Initial threat packs — native test plan (pending)
+
+| Query ID | Representative positive and negative cases |
+| --- | --- |
+| DEFENDERXDR-QRY-051 | Current name, previous name, case variants, other server, unrelated names, placeholder/empty input; confirm exact recorded device name. |
+| DEFENDERXDR-QRY-052 | Full URL, bare FQDN, uppercase/trailing dot, explicit port, lookalike suffix/prefix, unrelated URL path, missing or malformed URL; confirm host parsing in engine. |
+| DEFENDERXDR-QRY-053 | Each published hash, uppercase variant, absent/other SHA256, legitimate DLL with same name and different hash, renamed matching file; verify no match solely by filename. |
+| DEFENDERXDR-QRY-054 | Each listed SHA1, uppercase variant, unrelated/missing SHA1, matching hash under renamed file, hash present only on initiating process; inspect event semantics. |
+| DEFENDERXDR-QRY-055 | Each listed SHA1, uppercase variant, unrelated/missing SHA1, matching hash under renamed file, hash present only on initiating process; inspect event semantics. |
+| All | Verify inclusive start/exclusive end and reversed time window; missing/denied/empty tables, retained historical data, result caps and performance. Compare expected and observed results with synthetic fixtures or authorized tenant data; never commit customer data. |
+
+All new pack queries are archived intelligence references with `static_reviewed` technical status. Source indicators were checked against the public references on 2026-12-14; no native parser, fixture or authenticated execution tests were run. Existing README inventories are intentionally deferred to release consolidation.
