@@ -86,3 +86,20 @@ Use isolated, approved non-production systems with synthetic accounts, schemas, 
 - Metadata visibility, disabled instrumentation, missing plugins, and edition or release differences may produce empty results or errors. No automated compliance assessment or automatic privilege escalation is implemented.
 - Source parsers accept only the existing narrowly formatted SELECT blocks. They do not prove that future SQL is safe. Trust and inspect the repository content.
 - Manual procedures, backup availability, actual event delivery, negotiated replication encryption and external configuration are not established by default metadata collection.
+
+## QA-FIX-02 — result integrity and diagnostic privacy (2026-12-14)
+
+Addresses QA01-003, QA01-004 and SEC-001 in the optional PowerShell wrapper. Check IDs, applicability, standalone queries and generated native collectors are unchanged. The wrapper compares the original version, version comment, current database, session ID and matched account before and after each query, including ordinary query errors, after disposing the reader and command. A failed/mismatched context or cleanup is terminating and withholds the current check's entire result; earlier results remain available. This is a point-in-time comparison, not proof against transient context changes; keep a dedicated, non-reconnecting, non-multiplexed caller-owned connection. No connection is opened, closed or changed by the wrapper.
+
+A successful result requires at least one result-set schema with unique nonblank column names, `CheckId` and `CollectedAtUtc`. Rows must match the selected ID and have a non-null collection timestamp. A schema with zero rows remains `collected`; absent schema is `error` (`MissingResultSet`). A malformed or interrupted set is discarded; prior completed sets can be retained as `partial` only if post-context verification succeeds. Native type and timestamp semantics remain to be tested.
+
+The `Diagnostic` object retains Type, Message (fixed explanation), Number (integer when available) and SqlState (five uppercase alphanumeric characters when available). No raw provider message is deliberately copied. Setup/context and cleanup failures return generic terminating errors. Native clients and PowerShell/provider error histories or tracing can independently contain raw diagnostics. Restrict access to all output, and do not commit evidence. The README's pre-QA wording will be reconciled in release consolidation.
+
+| Test | Result |
+| --- | --- |
+| Native MySQL/MariaDB generator `--check` (59 / 52 blocks) | Passed offline; generated SQL unchanged |
+| Source inventory and domain SQL preserved | Passed by archive comparison |
+| `test-collector.ps1` syntax, inventory and fake ADO.NET scenarios (both engines) | Included; pending native PowerShell execution |
+| Native providers, context failure timing, cleanup, permission errors, valid empty/no schema, malformed result, partial result and disconnect | Pending |
+
+Run `./MySQL/test-collector.ps1` under Windows PowerShell 5.1 (then separately PowerShell 7). The harness exercises valid/empty/missing/bad schema, wrong ID, provider exception with mock secret, and post-context change/failure. Verify partial multi-result sets and cleanup failure with an approved test provider separately. No native database tests or native PowerShell parsing were performed in the QA environment.
