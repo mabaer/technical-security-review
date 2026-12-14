@@ -113,15 +113,29 @@ def fetch(conn, sql, limit):
     try:
         cursor.execute(sql.rstrip(';'))
         columns = [d[0] for d in cursor.description]
+        if (not columns or any(not isinstance(name, str) or not name.strip() for name in columns)
+                or len({name.casefold() for name in columns}) != len(columns)):
+            raise ValueError('invalid result columns')
         rows = []
         while len(rows) <= limit:
             batch = cursor.fetchmany(min(256, limit + 1 - len(rows)))
             if not batch:
                 break
-            rows.extend(list(row) for row in batch)
+            for row in batch:
+                if len(row) != len(columns):
+                    raise ValueError('invalid evidence row width')
+                rows.append(list(row))
         return columns, rows[:limit], len(rows) > limit
     finally:
         cursor.close()
+
+
+def restricted_diagnostic(exc):
+    result = {'error_type': type(exc).__name__}
+    # hdbcli DB-API errors commonly carry a numeric code as their first argument.
+    if exc.args and type(exc.args[0]) is int:
+        result['error_code'] = exc.args[0]
+    return result
 
 
 def run(conn, selected, sid, database, out, limit):
@@ -135,6 +149,10 @@ def run(conn, selected, sid, database, out, limit):
             continue
         try:
             columns, rows, capped = fetch(conn, c.sql, limit)
+            if ('CheckId' not in columns or 'CollectedAtUtc' not in columns
+                    or any(r[columns.index('CheckId')] != c.id or r[columns.index('CollectedAtUtc')] is None
+                           for r in rows)):
+                raise ValueError('unexpected result shape or check metadata')
             if c.id == 'SAPHANA-SYS-001':
                 # Do not publish unexpected target identity or proceed on unavailable metadata.
                 if (capped or len(rows) != 1 or 'SystemId' not in columns or 'DatabaseName' not in columns
@@ -142,15 +160,14 @@ def run(conn, selected, sid, database, out, limit):
                     emit(out, dict(record, status='error', reason='target identity unavailable or mismatch'))
                     failed = True
                     continue
-            if 'CheckId' not in columns or 'CollectedAtUtc' not in columns or any(r[columns.index('CheckId')] != c.id for r in rows):
-                raise ValueError('unexpected result shape or check ID')
             status = 'partial' if capped or not rows else 'collected'
             incomplete |= status == 'partial'
             emit(out, dict(record, status=status, columns=columns, rows=rows,
                            reason='row cap reached' if capped else 'empty result; inconclusive' if not rows else None))
         except Exception as exc:
-            # Native SQL diagnostics may be sensitive; stored only in protected local output.
-            emit(out, dict(record, status='error', diagnostic=str(exc)))
+            # Never include free-text provider messages in collector evidence.
+            emit(out, dict(record, status='error', diagnostic='Query execution or result validation failed.',
+                           **restricted_diagnostic(exc)))
             failed = True
     return 2 if failed or incomplete else 0
 
@@ -195,16 +212,21 @@ def main(argv=None):
                 conn = dbapi.connect(**kwargs)
             except Exception as exc:
                 # Do not record potentially credential-bearing connection diagnostics.
-                emit(out, {'type': 'connection', 'status': 'error', 'error_type': type(exc).__name__})
+                emit(out, {'type': 'connection', 'status': 'error', **restricted_diagnostic(exc)})
                 for c in selected:
                     emit(out, {'check_id': c.id, 'utc': utc(), 'status': 'not_run', 'reason': 'connection failed'})
                 return 2
             try:
-                return run(conn, selected, a.expected_sid, a.expected_database, out, a.max_rows)
+                status = run(conn, selected, a.expected_sid, a.expected_database, out, a.max_rows)
             finally:
-                conn.close()
-    except (ValueError, OSError, ImportError) as exc:
-        print(f'Collector stopped: {exc}', file=sys.stderr)
+                try:
+                    conn.close()
+                except Exception as exc:
+                    emit(out, {'type': 'connection_cleanup', 'status': 'error', **restricted_diagnostic(exc)})
+                    status = 2
+            return status
+    except Exception:
+        print('Collector stopped: setup, local I/O or collection failed. No raw exception returned.', file=sys.stderr)
         return 2
 
 
