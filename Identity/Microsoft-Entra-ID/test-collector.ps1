@@ -11,6 +11,57 @@ function Assert-Rejected([scriptblock]$Action,[string]$Message) {
     try { & $Action | Out-Null } catch { $rejected = $true }
     Assert-True $rejected $Message
 }
+# Exercise the real paging helper in a child scope. Only its response boundary is mocked.
+& {
+    . (Join-Path $PSScriptRoot 'scripts/_common.ps1')
+    function Assert-PagingCase {
+        param([string]$Name,[object[]]$Pages,[int]$ExpectedCount = 0,
+              [string[]]$ExpectedErrors,[int]$MaxPages = 5,[string]$IdentityKey = 'id',
+              [string]$Path = '/users?$select=id')
+        $queue = [System.Collections.Generic.Queue[object]]::new()
+        foreach ($page in $Pages) { $queue.Enqueue($page) }
+        function Get-TsrEntraResponse {
+            param([string]$Uri,[string]$ExpectedPath)
+            if ($ExpectedPath -cne ([Uri]('https://graph.microsoft.com/v1.0' + $Path)).AbsolutePath) {
+                throw 'Synthetic expected-path mismatch'
+            }
+            if ($queue.Count -eq 0) { throw 'Synthetic response queue exhausted' }
+            $queue.Dequeue()
+        }
+        $captured = [System.Collections.Generic.List[object]]::new()
+        $failure = $null
+        try {
+            Get-TsrEntraPages -Path $Path -IdentityKey $IdentityKey | ForEach-Object { $captured.Add($_) }
+        } catch { $failure = $_.Exception.Message }
+        if ($ExpectedErrors) {
+            Assert-True ($failure -cin $ExpectedErrors -and $captured.Count -eq 0) "$Name rejects for the expected reason without emitting inventory"
+        } else {
+            Assert-True ($null -eq $failure -and $captured.Count -eq $ExpectedCount -and $queue.Count -eq 0) "$Name returns complete inventory"
+        }
+    }
+    $next = 'https://graph.microsoft.com/v1.0/users?$skiptoken=synthetic'
+    $first = @{ value = @(@{ id = 'resource-a' }); '@odata.nextLink' = $next }
+    Assert-PagingCase -Name 'Unique pages' -Pages @($first,@{ value = @(@{ id = 'resource-b' }) }) -ExpectedCount 2
+    Assert-PagingCase -Name 'Empty first page with continuation' -Pages @(@{ value = @(); '@odata.nextLink' = $next },@{ value = @(@{ id = 'resource-b' }) }) -ExpectedCount 1
+    Assert-PagingCase -Name 'Empty final page' -Pages @($first,@{ value = @() }) -ExpectedCount 1
+    Assert-PagingCase -Name 'Empty collection' -Pages @(@{ value = @() })
+    Assert-PagingCase -Name 'Duplicate across pages' -Pages @($first,@{ value = @(@{ id = 'resource-a' }) }) -ExpectedErrors 'Duplicate Graph resource identity; collection discarded.'
+    Assert-PagingCase -Name 'Case variant across pages' -Pages @($first,@{ value = @(@{ id = 'RESOURCE-A' }) }) -ExpectedErrors 'Duplicate Graph resource identity; collection discarded.'
+    Assert-PagingCase -Name 'Duplicate within page' -Pages @(@{ value = @(@{ id = 'resource-a' },@{ id = 'resource-a' }) }) -ExpectedErrors 'Duplicate Graph resource identity; collection discarded.'
+    foreach ($bad in @(@{},@{ id = $null },@{ id = 42 },@{ id = '' },@{ id = ' ' },@{ id = ' padded ' },@{ id = @('array-id') },'not-an-object')) {
+        Assert-PagingCase -Name 'Malformed identity after valid page' -Pages @($first,@{ value = @($bad) }) -ExpectedErrors @('Expected Graph resource identity missing.','Invalid Graph resource identity.')
+    }
+    $partnerPath = '/policies/crossTenantAccessPolicy/partners?$select=tenantId'
+    $partnerNext = 'https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/partners?$skiptoken=synthetic'
+    $partnerFirst = @{ value = @(@{ tenantId = 'partner-a' }); '@odata.nextLink' = $partnerNext }
+    Assert-PagingCase -Name 'Partner key' -Path $partnerPath -IdentityKey tenantId -Pages @($partnerFirst,@{ value = @(@{ tenantId = 'partner-b' }) }) -ExpectedCount 2
+    Assert-PagingCase -Name 'Partner duplicate' -Path $partnerPath -IdentityKey tenantId -Pages @($partnerFirst,@{ value = @(@{ tenantId = 'partner-a' }) }) -ExpectedErrors 'Duplicate Graph resource identity; collection discarded.'
+    Assert-PagingCase -Name 'Distinct SKU objects sharing skuId' -Path '/subscribedSkus?$select=id,skuId' -Pages @(@{ value = @(@{ id = 'sku-a'; skuId = 'product-a' },@{ id = 'sku-b'; skuId = 'product-a' }) }) -ExpectedCount 2
+    Assert-PagingCase -Name 'Repeated continuation' -Pages @($first,@{ value = @(@{ id = 'resource-b' }); '@odata.nextLink' = $next }) -ExpectedErrors 'Repeated Graph continuation.'
+    Assert-PagingCase -Name 'Exhausted page budget' -Pages @($first) -MaxPages 1 -ExpectedErrors 'Graph page limit reached; collection discarded rather than presenting incomplete inventory.'
+    Assert-PagingCase -Name 'Malformed page' -Pages @($first,@{ value = 'not-a-list' }) -ExpectedErrors 'Expected a Graph collection response.'
+}
+
 $collector = Join-Path $PSScriptRoot 'collect-all.ps1'
 $inventory = @(& $collector -List)
 Assert-True ($inventory.Count -eq 30) '30 automated IDs'
