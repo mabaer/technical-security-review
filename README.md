@@ -25,10 +25,11 @@ The primary focus is evidence collection, not automated compliance scoring, vuln
 | Active Directory | Implemented (static review; native PowerShell and AD runtime validation pending) | [Active Directory](Identity/Active-Directory/) |
 | Microsoft Entra ID | Implemented (static review; native PowerShell and Graph runtime validation pending) | [Microsoft Entra ID](Identity/Microsoft-Entra-ID/) |
 | Microsoft 365 | Implemented (static review; native PowerShell and workload validation pending) | [Microsoft 365](Cloud/Microsoft-365/) |
-| Microsoft Azure / AWS | Planned | — |
+| Microsoft Azure | Implemented (static review; native PowerShell and Azure runtime validation pending) | [Azure](Cloud/Azure/) |
+| AWS | Planned | — |
 | SIEM Security Review & Operational Queries | Planned | [Outlook](docs/SIEM_QUERY_OUTLOOK.md) |
 
-The ten implemented platform collections contain 1,156 documented checks (532 automated, including opt-in, and 624 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, and the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure.
+The eleven implemented platform collections contain 1,297 documented checks (586 automated, including opt-in, and 711 manual-only). See the [SAP collection overview](SAP/README.md) for the application and database layers and the [Identity collection overview](Identity/README.md) for directory and cloud identity coverage, and the [Cloud collection overview](Cloud/README.md) for cloud workloads and infrastructure.
 
 Additional operating systems, databases, enterprise applications and infrastructure platforms may be added over time. Planned coverage does not imply a release commitment.
 
@@ -87,6 +88,8 @@ There is no universal entry point or shared runtime. Execution requirements depe
 - **Microsoft Entra ID:** [Microsoft Entra ID README](Identity/Microsoft-Entra-ID/README.md) — Microsoft Graph v1.0 domain scripts and optional `Identity/Microsoft-Entra-ID/collect-all.ps1`. Use an existing authorized process-scoped session and one expected tenant GUID; opt-in checks require explicit IDs.
 
 - **Microsoft 365:** [Microsoft 365 README](Cloud/Microsoft-365/README.md) — workload-specific manual reviews, Exchange Online domain scripts and optional `Cloud/Microsoft-365/collect-all.ps1`. Use an existing authorized Exchange Online REST session and expected tenant GUID; opt-in checks require explicit IDs.
+
+- **Microsoft Azure:** [Azure README](Cloud/Azure/README.md) — subscription-scoped ARM and Resource Graph queries through Az.Accounts, domain scripts and optional `Cloud/Azure/collect-all.ps1`. Use an existing authorized commercial-cloud context and expected tenant and subscription GUIDs; opt-in checks require explicit IDs.
 
 Versioned platform packages may be distributed via [GitHub Releases](https://github.com/mabaer/technical-security-review/releases). Review validation status before use; pre-release packages may be untested. The repository itself can be downloaded as a ZIP from GitHub.
 
