@@ -137,3 +137,93 @@ function Get-TsrSentinelTableRetention {
     }
     throw 'Table collection incomplete.'
 }
+
+# Opt-in configuration inventory only; never export definitions or follow linked resources.
+function Get-TsrSentinelInventoryScalar {
+    param($Value, [Parameter(Mandatory=$true)][ValidateSet('Boolean','Integer','Token','Version')][string]$Kind)
+    if ($null -eq $Value) { return $null }
+    switch ($Kind) {
+        'Boolean' { if ($Value -isnot [bool]) { throw 'Unexpected Boolean metadata.' } }
+        'Integer' { if ($Value -isnot [int] -and $Value -isnot [long]) { throw 'Unexpected integer metadata.' } }
+        'Token' { if ($Value -isnot [string] -or $Value -cnotmatch '\A[A-Za-z][A-Za-z0-9_]{0,63}\z') { throw 'Unexpected token metadata.' } }
+        'Version' { if ($Value -isnot [string] -or $Value -cnotmatch '\A[0-9][A-Za-z0-9.+-]{0,127}\z') { throw 'Unexpected version metadata.' } }
+    }
+    $Value
+}
+function Get-TsrSentinelConfigurationInventory {
+    param([Parameter(Mandatory=$true)][ValidateSet('alertRules','automationRules','contentPackages')][string]$Collection)
+    $path = $ExpectedWorkspaceResourceId + '/providers/Microsoft.SecurityInsights/' + $Collection
+    $version = '2025-09-01'
+    $requestPath = $path + '?api-version=' + $version
+    $seenRequests = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $seenIds = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $rows = [System.Collections.Generic.List[object]]::new()
+    for ($page = 1; $page -le 20; $page++) {
+        if (-not $seenRequests.Add($requestPath)) { throw 'Repeated configuration continuation.' }
+        $null = Assert-TsrSentinelContext
+        $r = Az.Accounts\Invoke-AzRestMethod -Path $requestPath -Method GET -DefaultProfile $initialContext -ErrorAction Stop -Verbose:$false -Debug:$false
+        $null = Assert-TsrSentinelContext
+        if ([int]$r.StatusCode -ne 200) { throw 'Configuration inventory read failed.' }
+        $body = $r.Content | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+        if ($body -isnot [System.Collections.IDictionary] -or $body['value'] -isnot [array]) { throw 'Unexpected configuration list response.' }
+        foreach ($item in $body['value']) {
+            if ($item -isnot [System.Collections.IDictionary] -or $item['name'] -isnot [string] -or
+                $item['name'] -cnotmatch '\A[A-Za-z0-9_][A-Za-z0-9_.-]{0,255}\z' -or
+                $item['id'] -isnot [string] -or [string]$item['id'] -ine ($path + '/' + $item['name']) -or
+                $item['type'] -isnot [string] -or [string]$item['type'] -ine ('Microsoft.SecurityInsights/' + $Collection) -or
+                $item['properties'] -isnot [System.Collections.IDictionary] -or
+                -not $seenIds.Add([string]$item['id'])) { throw 'Unexpected or duplicate configuration resource identity.' }
+            if ($rows.Count -ge 5000) { throw 'Configuration row limit reached; collection incomplete.' }
+            $p = $item['properties']
+            switch ($Collection) {
+                'alertRules' {
+                    $incident = $p['incidentConfiguration']
+                    if ($null -ne $incident -and $incident -isnot [System.Collections.IDictionary]) { throw 'Unexpected incident configuration shape.' }
+                    $createIncident = if ($null -ne $incident) { Get-TsrSentinelInventoryScalar -Value $incident['createIncident'] -Kind Boolean } else { $null }
+                    $rows.Add([pscustomobject]@{
+                        ResourceName = $item['name']; RuleKind = (Get-TsrSentinelInventoryScalar -Value $item['kind'] -Kind Token);
+                        Enabled = (Get-TsrSentinelInventoryScalar -Value $p['enabled'] -Kind Boolean);
+                        Severity = (Get-TsrSentinelInventoryScalar -Value $p['severity'] -Kind Token);
+                        SuppressionEnabled = (Get-TsrSentinelInventoryScalar -Value $p['suppressionEnabled'] -Kind Boolean);
+                        CreateIncident = $createIncident
+                    })
+                }
+                'automationRules' {
+                    $trigger = $p['triggeringLogic']
+                    if ($null -ne $trigger -and $trigger -isnot [System.Collections.IDictionary]) { throw 'Unexpected triggering logic shape.' }
+                    $enabled = $null; $triggersOn = $null; $triggersWhen = $null
+                    if ($null -ne $trigger) {
+                        $enabled = Get-TsrSentinelInventoryScalar -Value $trigger['isEnabled'] -Kind Boolean
+                        $triggersOn = Get-TsrSentinelInventoryScalar -Value $trigger['triggersOn'] -Kind Token
+                        $triggersWhen = Get-TsrSentinelInventoryScalar -Value $trigger['triggersWhen'] -Kind Token
+                    }
+                    $rows.Add([pscustomobject]@{
+                        ResourceName = $item['name']; Enabled = $enabled;
+                        Order = (Get-TsrSentinelInventoryScalar -Value $p['order'] -Kind Integer);
+                        TriggersOn = $triggersOn; TriggersWhen = $triggersWhen
+                    })
+                }
+                'contentPackages' {
+                    $rows.Add([pscustomobject]@{
+                        ResourceName = $item['name']; ContentKind = (Get-TsrSentinelInventoryScalar -Value $p['contentKind'] -Kind Token);
+                        Version = (Get-TsrSentinelInventoryScalar -Value $p['version'] -Kind Version)
+                    })
+                }
+            }
+        }
+        $next = $body['nextLink']
+        if ($null -eq $next -or ($next -is [string] -and $next -ceq '')) { return $rows.ToArray() }
+        if ($page -eq 20) { throw 'Configuration page limit reached; collection incomplete.' }
+        if ($next -isnot [string] -or $next.Length -gt 16384) { throw 'Invalid configuration continuation.' }
+        $prefix = 'https://management.azure.com' + $path + '?'
+        if (-not $next.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Out-of-scope configuration continuation.' }
+        $query = $next.Substring($prefix.Length)
+        $parts = @($query -split '&')
+        if ($parts.Count -ne 2 -or @($parts | Where-Object { $_ -ceq ('api-version=' + $version) }).Count -ne 1 -or
+            @($parts | Where-Object { $_ -cmatch '\A(?:\$skiptoken|%24skiptoken|skiptoken)=(?:[A-Za-z0-9._~+=/-]|%[0-9A-Fa-f]{2})+\z' }).Count -ne 1) {
+            throw 'Unsupported configuration continuation parameters.'
+        }
+        $requestPath = $path + '?' + $query
+    }
+    throw 'Configuration collection incomplete.'
+}
