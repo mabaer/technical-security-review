@@ -12,15 +12,15 @@ Microsoft Sentinel has 104 documented configuration checks: 9 default, 5 opt-in 
 
 ## Operational Query Collection
 
-Foundation established; Sentinel package 1 implemented (static review, native execution pending). Defender XDR is a related security analytics platform, not a standalone SIEM.
+Initial collection implemented for v0.1.0 preview; all queries static-reviewed, native execution pending. Defender XDR is a related security analytics platform, not a standalone SIEM.
 
-| Platform or collection | Status | Query count | Location |
-| --- | --- | ---: | --- |
-| Microsoft Sentinel | Package 1; static review | 20 | [Queries](Microsoft-Sentinel/queries/README.md) |
-| Microsoft Defender XDR | Foundation | 0 | [Queries](Microsoft-Defender-XDR/queries/README.md) |
-| Threat packs | Foundation | 0 | [Threat packs](threat-packs/README.md) |
+| Platform | Recurring | Threat-specific | Total | Location |
+| --- | ---: | ---: | ---: | --- |
+| Microsoft Sentinel | 55 | 7 | 62 | [Queries](Microsoft-Sentinel/queries/README.md) |
+| Microsoft Defender XDR | 50 | 5 | 55 | [Queries](Microsoft-Defender-XDR/queries/README.md) |
+| **Total** | **105** | **12** | **117** | |
 
-Threat-pack queries use their platform's query IDs and are counted once in platform totals, not added a second time. No threat packs are published yet.
+Threat-pack queries use their platform's query IDs and are counted once in platform totals, not added a second time. Three [historical threat packs](threat-packs/README.md) are included, all archived. The [generator prompt](threat-packs/TSR_Threat_Pack_Generator_Prompt.md) supports creating additional packs. Of the 117 queries, 66 are templates and 51 ready-to-run.
 
 Choose a query by use case, then read its header and platform-specific prerequisites. Templates require input customization; ready-to-run queries have useful defaults but still require scope and time review. Neither type is executed automatically. Threat packs group related time-sensitive queries with public intelligence sources and limitations.
 
