@@ -1,0 +1,29 @@
+// ID: SENTINEL-QRY-054
+// Title: Observed Open Incident Backlog and Age
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: soc-metrics
+// Purpose: Summarize age of incidents whose latest observed state is New or Active, including older incidents with recent snapshots.
+// Tables: SecurityIncident
+// Prerequisites: Authorized workspace log access; populated SecurityIncident analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 30d)
+// Time: TimeGenerated snapshot ingestion in [start,end); age relative to p_EndTime, default 30d snapshot lookback. No creation-time lower bound.
+// Output: Counts by severity, open status and age bucket relative to window end, including unknown age.
+// Limitations: Latest observed ingested snapshot per incident resource name within the window; equal snapshot timestamps are nondeterministic. Late or absent snapshots and retention can undercount; not a current authoritative incident inventory. Older untouched incidents outside the snapshot lookback are omitted; not a complete backlog or current incident state. Unknown statuses excluded. Historical end time gives observed historical state only. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityincident; https://learn.microsoft.com/en-us/azure/sentinel/manage-soc-with-incident-metrics; https://learn.microsoft.com/en-us/kusto/query/arg-max-aggregation-function
+// Parameters
+let p_StartTime = ago(30d);
+let p_EndTime = now();
+// Query
+SecurityIncident
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(IncidentName)
+| summarize arg_max(TimeGenerated, IncidentNumber, CreatedTime, ClosedTime, Severity, Status, Classification, ProviderName) by IncidentName
+| where Status in~ ("New", "Active")
+| extend Age=p_EndTime-CreatedTime
+| extend AgeBucket=case(isnull(Age) or Age < 0s, "Unknown", Age < 1d, "Under 1 day", Age < 7d, "1 to under 7 days", Age < 30d, "7 to under 30 days", "30 days or more")
+| summarize Incidents=count() by Severity, Status, AgeBucket
+| order by Severity asc, Status asc, AgeBucket asc

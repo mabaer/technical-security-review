@@ -1,0 +1,25 @@
+// ID: SENTINEL-QRY-045
+// Title: Alert Activity Timestamp Quality
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: data-quality
+// Purpose: Find alert records with missing or reversed activity timestamps.
+// Tables: SecurityAlert
+// Prerequisites: Authorized workspace log access; populated SecurityAlert analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: Counts by provider and product with missing start/end and reversed interval counts.
+// Limitations: Counts alert records, not unique alerts. Some providers omit activity timestamps or use different event semantics; these flags require interpretation. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/azure/sentinel/security-alert-schema
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+SecurityAlert
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| summarize Records=count(), MissingStart=countif(isnull(StartTime)), MissingEnd=countif(isnull(EndTime)), ReversedInterval=countif(isnotnull(StartTime) and isnotnull(EndTime) and EndTime < StartTime) by ProviderName, ProductName
+| extend ReversedPercent=100.0*ReversedInterval/Records
+| order by Records desc

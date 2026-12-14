@@ -1,0 +1,37 @@
+// ID: SENTINEL-QRY-050
+// Title: Expected Detection Tables With Reported Usage
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: detection-coverage
+// Purpose: Compare an analyst-provided telemetry prerequisite list against reported workspace usage.
+// Tables: Usage
+// Prerequisites: Authorized workspace log access; populated Usage analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 7d); p_ExpectedTables (dynamic array of nonblank table-name strings, required; e.g. ["SigninLogs","SecurityEvent"])
+// Time: Usage StartTime and TimeGenerated; last 7d UTC by default, inclusive start, exclusive end.
+// Output: One row per expected table with reported MB and latest observed usage bucket, or explicitly unobserved status.
+// Limitations: Usage is aggregated reporting, not direct table access, successful parsing, event-level completeness or detection coverage. Missing usage is unknown, not zero. Exact case-insensitive table name; blank or placeholder entries invalidate the entire list. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/usage; https://learn.microsoft.com/en-us/azure/azure-monitor/logs/analyze-usage
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+let p_ExpectedTables = dynamic(["REPLACE_WITH_TABLE_NAME"]);
+let expected = print TableValues=p_ExpectedTables
+    | mv-expand TableValue=TableValues
+    | extend TableKey=tolower(trim(@"\s+", tostring(TableValue)))
+    | distinct TableKey;
+let inputValid = array_length(p_ExpectedTables) > 0 and toscalar(expected | summarize Invalid=countif(isempty(TableKey) or TableKey == "replace_with_table_name")) == 0;
+// Query
+expected
+| where inputValid and p_StartTime < p_EndTime
+| join kind=leftouter (
+    Usage
+    | where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+    | where StartTime >= p_StartTime and StartTime < p_EndTime
+    | where isnotempty(DataType)
+    | extend TableKey=tolower(DataType)
+    | summarize ReportedBuckets=count(), ReportedMB=sum(Quantity), LastReportedBucket=max(StartTime) by TableKey
+) on TableKey
+| project ExpectedTable=TableKey, ReportedBuckets, ReportedMB, LastReportedBucket, Evidence=iff(isnull(ReportedBuckets), "No usage record observed", "Usage record observed")
+| order by ExpectedTable asc

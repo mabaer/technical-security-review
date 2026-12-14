@@ -1,0 +1,32 @@
+// ID: SENTINEL-QRY-047
+// Title: Observed MITRE ATT&CK Tactic Activity
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: detection-coverage
+// Purpose: Summarize tactic labels actually present in observed alerts.
+// Tables: SecurityAlert
+// Prerequisites: Authorized workspace log access; populated SecurityAlert analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 7d)
+// Time: TimeGenerated; last 7d UTC by default; inclusive start, exclusive end.
+// Output: One row per normalized tactic label with distinct observed alert counts; unlabelled bucket included.
+// Limitations: Only alerts with IDs observed in the window; latest observed record per ID, with nondeterministic ties. Counts reflect generated alerts, not enabled rules, detection effectiveness or tested coverage. Comma-delimited vendor labels are not normalized against an ATT&CK catalog; one alert may contribute to several tactics. Unlabelled alerts do not establish a detection gap. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/azure/sentinel/security-alert-schema
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+SecurityAlert
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(SystemAlertId)
+| summarize arg_max(TimeGenerated, ProviderName, ProductName, AlertType, AlertName, AlertSeverity, Tactics) by SystemAlertId
+| extend TacticValues=split(Tactics, ",")
+| mv-expand Tactic=TacticValues to typeof(string)
+| extend Tactic=tolower(trim(@"\s+", Tactic))
+| summarize Labels=make_set_if(Tactic, isnotempty(Tactic)) by SystemAlertId
+| extend Labels=iff(array_length(Labels)==0, dynamic(["(unlabelled)"]), Labels)
+| mv-expand Tactic=Labels to typeof(string)
+| summarize Alerts=count() by Tactic
+| order by Alerts desc

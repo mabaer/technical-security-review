@@ -1,0 +1,28 @@
+// ID: SENTINEL-QRY-042
+// Title: Windows Security Event Ingestion Latency by Computer
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: data-quality
+// Purpose: Measure the observed time between record generation and approximate ingestion completion.
+// Tables: SecurityEvent
+// Prerequisites: Authorized workspace log access; populated SecurityEvent analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per Computer, with sample counts, missing and negative latency counts, and nonnegative latency percentiles in seconds.
+// Limitations: Ingestion time is approximate; source clock skew and timestamp substitution can affect delay. Missing and negative values are excluded from percentile calculations but counted. Event-time selection excludes events outside the window even if ingested recently. Low sample counts limit percentile usefulness. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent; https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time; https://learn.microsoft.com/en-us/kusto/query/ingestion-time-function
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+SecurityEvent
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| extend IngestedAt = ingestion_time()
+| extend DelaySeconds = (IngestedAt - TimeGenerated) / 1s
+| extend ValidDelaySeconds = iff(DelaySeconds >= 0.0, DelaySeconds, real(null))
+| summarize Records=count(), MissingIngestionTime=countif(isnull(IngestedAt)), NegativeDelay=countif(DelaySeconds < 0.0), ValidSamples=countif(isnotnull(ValidDelaySeconds)), P50Seconds=percentile(ValidDelaySeconds, 50), P95Seconds=percentile(ValidDelaySeconds, 95), P99Seconds=percentile(ValidDelaySeconds, 99) by Computer
+| extend P50Seconds=iff(ValidSamples > 0, P50Seconds, real(null)), P95Seconds=iff(ValidSamples > 0, P95Seconds, real(null)), P99Seconds=iff(ValidSamples > 0, P99Seconds, real(null))
+| order by P95Seconds desc nulls last

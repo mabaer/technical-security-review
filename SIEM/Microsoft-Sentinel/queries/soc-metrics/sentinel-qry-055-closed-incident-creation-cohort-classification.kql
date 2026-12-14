@@ -1,0 +1,29 @@
+// ID: SENTINEL-QRY-055
+// Title: Closed Incident Creation Cohort Classification
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: soc-metrics
+// Purpose: Summarize closure classification among observed closed incidents created in the window.
+// Tables: SecurityIncident
+// Prerequisites: Authorized workspace log access; populated SecurityIncident analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 30d)
+// Time: TimeGenerated (snapshot ingestion) and CreatedTime (creation cohort where applicable); inclusive start, exclusive end in UTC; default last 30d.
+// Output: One row per provider and classification, with count of eligible incidents; blank classification included.
+// Limitations: Latest observed ingested snapshot per incident resource name within the window; equal snapshot timestamps are nondeterministic. Late or absent snapshots and retention can undercount; not a current authoritative incident inventory. Only latest observed Closed status with a valid closure time in the cohort window. Classification reflects analyst/provider labels, not verified ground truth or detection precision. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityincident; https://learn.microsoft.com/en-us/azure/sentinel/manage-soc-with-incident-metrics; https://learn.microsoft.com/en-us/kusto/query/arg-max-aggregation-function
+// Parameters
+let p_StartTime = ago(30d);
+let p_EndTime = now();
+// Query
+SecurityIncident
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(IncidentName)
+| summarize arg_max(TimeGenerated, IncidentNumber, CreatedTime, ClosedTime, Severity, Status, Classification, ProviderName) by IncidentName
+| where CreatedTime >= p_StartTime and CreatedTime < p_EndTime
+| where Status =~ "Closed" and isnotnull(ClosedTime) and ClosedTime >= CreatedTime and ClosedTime < p_EndTime
+| extend Classification=iff(isempty(Classification), "(unclassified)", Classification)
+| summarize Incidents=count() by ProviderName, Classification
+| order by Incidents desc

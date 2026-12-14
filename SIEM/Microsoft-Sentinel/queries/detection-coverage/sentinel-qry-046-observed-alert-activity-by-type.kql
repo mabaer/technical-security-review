@@ -1,0 +1,26 @@
+// ID: SENTINEL-QRY-046
+// Title: Observed Alert Activity by Type
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: detection-coverage
+// Purpose: Summarize observed alert activity by provider, product and type.
+// Tables: SecurityAlert
+// Prerequisites: Authorized workspace log access; populated SecurityAlert analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 7d)
+// Time: TimeGenerated; last 7d UTC by default; inclusive start, exclusive end.
+// Output: Unique observed alert counts, severity counts and last observed timestamp by provider/product/type.
+// Limitations: Only alerts with IDs observed in the window; latest observed record per ID, with nondeterministic ties. Counts reflect generated alerts, not enabled rules, detection effectiveness or tested coverage. Alert type may not identify a unique analytics rule; missing types remain visible. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityalert; https://learn.microsoft.com/en-us/azure/sentinel/security-alert-schema
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+// Query
+SecurityAlert
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(SystemAlertId)
+| summarize arg_max(TimeGenerated, ProviderName, ProductName, AlertType, AlertName, AlertSeverity, Tactics) by SystemAlertId
+| summarize Alerts=count(), HighAlerts=countif(AlertSeverity =~ "High"), LastObserved=max(TimeGenerated) by ProviderName, ProductName, AlertType
+| order by Alerts desc

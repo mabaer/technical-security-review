@@ -1,0 +1,29 @@
+// ID: SENTINEL-QRY-049
+// Title: Analytics Rule Failure Records by Resource ID
+// Type: template
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: detection-coverage
+// Purpose: Inspect observed failed health operations for one analytics rule.
+// Tables: SentinelHealth
+// Prerequisites: Authorized workspace log access; populated SentinelHealth analytics-tier table and required source telemetry. Sentinel health monitoring must already be enabled and emitting analytics rule health records. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 7d); p_RuleResourceId (string, required full analytics-rule ARM resource ID)
+// Time: TimeGenerated; last 7d UTC by default; inclusive start, exclusive end.
+// Output: One row per matching failure record with time, operation, rule kind and reason code.
+// Limitations: Exact case-insensitive full ARM ID, not display name. Only explicit Failure status; warnings and other states are excluded. Health monitoring availability and diagnostic history limit visibility. No raw description or extended properties exported. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/sentinelhealth; https://learn.microsoft.com/en-us/azure/sentinel/health-table-reference; https://learn.microsoft.com/en-us/azure/sentinel/monitor-analytics-rule-integrity
+// Parameters
+let p_StartTime = ago(7d);
+let p_EndTime = now();
+let p_RuleResourceId = "REPLACE_WITH_RULE_RESOURCE_ID";
+// Query
+SentinelHealth
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where SentinelResourceType =~ "Analytics rule"
+| where SentinelResourceKind in~ ("Scheduled", "NRT")
+| where isnotempty(trim(@"\s+", p_RuleResourceId)) and p_RuleResourceId != "REPLACE_WITH_RULE_RESOURCE_ID"
+| where SentinelResourceId =~ p_RuleResourceId and Status =~ "Failure"
+| project TimeGenerated, SentinelResourceId, SentinelResourceName, SentinelResourceKind, OperationName, Status, Reason
+| order by TimeGenerated desc

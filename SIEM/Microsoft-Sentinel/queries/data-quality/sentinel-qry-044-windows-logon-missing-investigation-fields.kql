@@ -1,0 +1,27 @@
+// ID: SENTINEL-QRY-044
+// Title: Windows Logon Missing Investigation Fields
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: data-quality
+// Purpose: Quantify missing account and IP context for Windows logon events.
+// Tables: SecurityEvent
+// Prerequisites: Authorized workspace log access; populated SecurityEvent analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 24h)
+// Time: TimeGenerated; last 24h UTC by default; inclusive start, exclusive end.
+// Output: One row per computer and event ID (4624 or 4625), with counts and missing-field percentages.
+// Limitations: Dash and blank placeholders count as missing; loopback, local logons and other event types may legitimately omit network context. This is not a completeness verdict for all Windows events. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+// Parameters
+let p_StartTime = ago(24h);
+let p_EndTime = now();
+// Query
+SecurityEvent
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where EventID in (4624, 4625)
+| extend AccountValue=trim(@"\s+", TargetAccount), IPValue=trim(@"\s+", IpAddress)
+| summarize Records=count(), MissingTargetAccount=countif(AccountValue in ("", "-")), MissingIP=countif(IPValue in ("", "-")) by Computer, EventID
+| extend MissingTargetAccountPercent=100.0*MissingTargetAccount/Records, MissingIPPercent=100.0*MissingIP/Records
+| order by Records desc

@@ -1,0 +1,31 @@
+// ID: SENTINEL-QRY-053
+// Title: Incident Creation Cohort Time to Closure
+// Type: ready-to-run
+// Platform: Microsoft Sentinel
+// Execution: Log Analytics Logs/KQL; one authorized analytics-tier workspace
+// Category: soc-metrics
+// Purpose: Measure observed time from creation to last closure among the selected creation cohort.
+// Tables: SecurityIncident
+// Prerequisites: Authorized workspace log access; populated SecurityIncident analytics-tier table and required source telemetry. Select an editor time range covering the complete query window.
+// Inputs: p_StartTime/p_EndTime (datetime, editable UTC bounds, default last 30d)
+// Time: TimeGenerated (snapshot ingestion) and CreatedTime (creation cohort where applicable); inclusive start, exclusive end in UTC; default last 30d.
+// Output: Counts of cohort incidents, latest observed closed incidents, eligible durations and invalid/missing durations, plus mean and median/P90 hours by severity.
+// Limitations: Latest observed ingested snapshot per incident resource name within the window; equal snapshot timestamps are nondeterministic. Late or absent snapshots and retention can undercount; not a current authoritative incident inventory. Closed-only duration is subject to censoring and closure/reopen cycles; not first-response time, SLA compliance or a complete MTTR. Closure must be at or after creation and before the window end. Review editor limits, access, retention and source coverage; zero rows do not establish absence.
+// Validation: static_reviewed
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityincident; https://learn.microsoft.com/en-us/azure/sentinel/manage-soc-with-incident-metrics; https://learn.microsoft.com/en-us/kusto/query/arg-max-aggregation-function
+// Parameters
+let p_StartTime = ago(30d);
+let p_EndTime = now();
+// Query
+SecurityIncident
+| where TimeGenerated >= p_StartTime and TimeGenerated < p_EndTime
+| where p_StartTime < p_EndTime
+| where isnotempty(IncidentName)
+| summarize arg_max(TimeGenerated, IncidentNumber, CreatedTime, ClosedTime, Severity, Status, Classification, ProviderName) by IncidentName
+| where CreatedTime >= p_StartTime and CreatedTime < p_EndTime
+| extend IsClosed=Status =~ "Closed"
+| extend ValidClosure=IsClosed and isnotnull(ClosedTime) and ClosedTime >= CreatedTime and ClosedTime < p_EndTime
+| extend ClosureHours=iff(ValidClosure, (ClosedTime-CreatedTime)/1h, real(null))
+| summarize CohortIncidents=count(), ObservedClosed=countif(IsClosed), ValidDurations=countif(isnotnull(ClosureHours)), InvalidClosedDurations=countif(IsClosed and isnull(ClosureHours)), MeanHours=avg(ClosureHours), MedianHours=percentile(ClosureHours, 50), P90Hours=percentile(ClosureHours, 90) by Severity
+| extend MeanHours=iff(ValidDurations>0, MeanHours, real(null)), MedianHours=iff(ValidDurations>0, MedianHours, real(null)), P90Hours=iff(ValidDurations>0, P90Hours, real(null))
+| order by CohortIncidents desc
