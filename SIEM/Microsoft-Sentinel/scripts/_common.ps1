@@ -76,3 +76,64 @@ function Invoke-TsrSentinelModule {
         if ($status -eq 'error') { throw "Collection stopped after $id; remaining checks not run." }
     }
 }
+
+
+# Table metadata collection only. Other collections require their own explicit validation.
+function Get-TsrSentinelTableRetention {
+    $path = $ExpectedWorkspaceResourceId + '/tables'
+    $version = '2025-07-01'
+    $requestPath = $path + '?api-version=' + $version
+    $seenRequests = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $seenIds = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $rows = [System.Collections.Generic.List[object]]::new()
+    for ($page = 1; $page -le 20; $page++) {
+        if (-not $seenRequests.Add($requestPath)) { throw 'Repeated table continuation.' }
+        $null = Assert-TsrSentinelContext
+        $r = Az.Accounts\Invoke-AzRestMethod -Path $requestPath -Method GET -DefaultProfile $initialContext -ErrorAction Stop -Verbose:$false -Debug:$false
+        $null = Assert-TsrSentinelContext
+        if ([int]$r.StatusCode -ne 200) { throw 'Table configuration read failed.' }
+        $body = $r.Content | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+        if ($body -isnot [System.Collections.IDictionary] -or $body['value'] -isnot [array]) { throw 'Unexpected table list response.' }
+        foreach ($item in $body['value']) {
+            if ($item -isnot [System.Collections.IDictionary] -or $item['name'] -isnot [string] -or
+                $item['name'] -cnotmatch '\A[A-Za-z][A-Za-z0-9_]{0,255}\z' -or
+                $item['id'] -isnot [string] -or [string]$item['id'] -ine ($path + '/' + $item['name']) -or
+                ($item.Contains('type') -and [string]$item['type'] -ine 'Microsoft.OperationalInsights/workspaces/tables') -or
+                $item['properties'] -isnot [System.Collections.IDictionary] -or
+                -not $seenIds.Add([string]$item['id'])) { throw 'Unexpected or duplicate table identity.' }
+            if ($rows.Count -ge 5000) { throw 'Table row limit reached; collection incomplete.' }
+            $p = $item['properties']
+            # Select scalar metadata only; never return the table schema or raw ARM body.
+            foreach ($key in @('plan','provisioningState')) {
+                if ($null -ne $p[$key] -and ($p[$key] -isnot [string] -or $p[$key] -cnotmatch '\A[A-Za-z][A-Za-z0-9_]{0,63}\z')) { throw 'Unexpected table metadata.' }
+            }
+            foreach ($key in @('retentionInDays','totalRetentionInDays')) {
+                if ($null -ne $p[$key] -and $p[$key] -isnot [int] -and $p[$key] -isnot [long]) { throw 'Unexpected retention metadata.' }
+            }
+            foreach ($key in @('retentionInDaysAsDefault','totalRetentionInDaysAsDefault')) {
+                if ($null -ne $p[$key] -and $p[$key] -isnot [bool]) { throw 'Unexpected retention inheritance metadata.' }
+            }
+            $rows.Add([pscustomobject]@{
+                TableName = $item['name']; Plan = $p['plan']; ProvisioningState = $p['provisioningState'];
+                RetentionInDays = $p['retentionInDays']; TotalRetentionInDays = $p['totalRetentionInDays'];
+                RetentionInDaysAsDefault = $p['retentionInDaysAsDefault']; TotalRetentionInDaysAsDefault = $p['totalRetentionInDaysAsDefault']
+            })
+        }
+        $next = $body['nextLink']
+        if ($null -eq $next -or ($next -is [string] -and $next -ceq '')) { return $rows.ToArray() }
+        if ($page -eq 20) { throw 'Table page limit reached; collection incomplete.' }
+        # Fail closed on undocumented continuation shapes. Match raw URL, not a normalized path;
+        # only the exact commercial ARM host, exact table path and pinned API version are accepted.
+        if ($next -isnot [string] -or $next.Length -gt 16384) { throw 'Invalid table continuation.' }
+        $prefix = 'https://management.azure.com' + $path + '?'
+        if (-not $next.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Out-of-scope table continuation.' }
+        $query = $next.Substring($prefix.Length)
+        $parts = @($query -split '&')
+        if ($parts.Count -ne 2 -or @($parts | Where-Object { $_ -ceq ('api-version=' + $version) }).Count -ne 1 -or
+            @($parts | Where-Object { $_ -cmatch '\A(?:\$skiptoken|%24skiptoken|skiptoken)=(?:[A-Za-z0-9._~+=/-]|%[0-9A-Fa-f]{2})+\z' }).Count -ne 1) {
+            throw 'Unsupported table continuation parameters.'
+        }
+        $requestPath = $path + '?' + $query
+    }
+    throw 'Table collection incomplete.'
+}
