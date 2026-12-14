@@ -1,6 +1,6 @@
 # SIEM Query Collection — Outlook
 
-Status: planned; no platform implementation yet. This note records the intended expansion of Technical Security Review (TSR) after the initial platform work.
+Status: [Microsoft Sentinel configuration review](../SIEM/Microsoft-Sentinel/README.md) implemented (static review; native validation pending). The separate Operational Query Collection remains planned. This note records the intended query expansion of Technical Security Review (TSR).
 
 ## Purpose
 
