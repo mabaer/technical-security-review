@@ -2,7 +2,7 @@
 
 A modular collection of native T-SQL queries and manual procedures for authorized SQL Server configuration reviews. The focus is evidence collection, not automatic compliance verdicts or remediation.
 
-**Status:** Draft. Initial target: traditional SQL Server 2017 and later on Windows or Linux. Native SQL compilation, PowerShell collector syntax and runtime validation are pending; see [VALIDATION.md](VALIDATION.md). Azure SQL Database, Azure SQL Managed Instance and other engine variants are not covered by this baseline.
+**Status:** Implemented for v0.1.0 preview; static review only. Initial target: traditional SQL Server 2017 and later on Windows or Linux. Native SQL compilation, PowerShell collector syntax and runtime validation are pending; see [VALIDATION.md](VALIDATION.md). Azure SQL Database, Azure SQL Managed Instance and other engine variants are not covered by this baseline.
 
 ## Security domains
 
@@ -67,7 +67,7 @@ For a database-only review, select the target database in the client and set `@S
 
 `Connection` scope denotes the current session/context. NET-001 uses a server DMV despite filtering to the current session, so it remains in `Instance` scope. AUTH-003 requires `Both`. No database context is changed; the documented backup history queries also read local `msdb`. `master` may be explicitly selected for TDE certificate review in a separate database collection. The preflight reads minimal server identity/version metadata in all scopes. Scope selection is not a security boundary or substitute for permissions.
 
-The standalone SQL file is generated from the domain queries. Each selected query executes in a separate `sp_executesql` call with TRY/CATCH to preserve native result sets and isolate ordinary SQL errors. It emits a separate status result set after each attempted check; `error` includes SQL error number/message. A final `collection_end` marker indicates the batch reached the end, not that every query succeeded. Cancelled queries, connection failures and fatal errors can interrupt collection. Inspect all status rows, native messages and any partial result sets; do not rely on the client exit code alone. Out-of-scope checks are omitted. No result file is written automatically.
+The standalone SQL file is generated from the domain queries. Each selected query executes in a separate `sp_executesql` call with TRY/CATCH to preserve native result sets and isolate ordinary SQL errors. It emits a separate status result set after each attempted check; `error` includes a numeric SQL error number and a fixed diagnostic, not the raw provider message. A final `collection_end` marker indicates the batch reached the end, not that every query succeeded. Cancelled queries, connection failures and fatal errors can interrupt collection. Inspect all status rows, native messages and any partial result sets; do not rely on the client exit code alone. Out-of-scope checks are omitted. No result file is written automatically.
 
 ### Optional PowerShell collector
 
@@ -98,7 +98,7 @@ From the repository root:
 
 `-Module` and `-CheckId` are mutually exclusive. Unknown/manual-only IDs, scope mismatches, missing source modules and duplicate source IDs are rejected before opening a SQL connection. An explicitly requested module must have at least one check in scope. Repeated selections do not duplicate execution. The wrapper reads only the known domain files. Inspect them before execution: the format checks do not constitute a SQL parser or sandbox.
 
-The wrapper emits one object per selected automated check. `Evidence` contains an array of result sets with `Columns` and `Rows`; `EvidenceCount` is the total number of rows. SQL NULL becomes JSON null, binary values become hexadecimal strings, and datetime values are serialized as ISO-style strings. Source timestamps without a time zone are not automatically treated as UTC; the query's `CollectedAtUtc` is explicitly UTC. SQL errors are preserved in `Diagnostic` and `SqlErrors`. No implicit file export is performed. Evidence is buffered per check and can be large.
+The wrapper emits one object per selected automated check. `Evidence` contains an array of result sets with `Columns` and `Rows`; `EvidenceCount` is the total number of rows. SQL NULL becomes JSON null, binary values become hexadecimal strings, and datetime values are serialized as ISO-style strings. Source timestamps without a time zone are not automatically treated as UTC; the query's `CollectedAtUtc` is explicitly UTC. Restricted diagnostic information is preserved in `Diagnostic` and `SqlErrors`; raw provider messages are excluded from collector-generated diagnostics. Native client messages, host error histories and provider tracing may still contain sensitive details. No implicit file export is performed. Evidence is buffered per check and can be large.
 
 ```powershell
 $results = @( .\MSSQL\collect-all.ps1 -Server 'sql.example.com' `
@@ -146,3 +146,7 @@ The generator uses the known domain files; no SQL connection or output file writ
 ## Release packaging
 
 Distribute a versioned archive via GitHub Releases rather than committing generated ZIP assets. A platform package should include the entire `MSSQL/` directory, the root license and security policy, and referenced methodology documents. For fully working offline cross-platform references (e.g. Windows password policy), use the full repository archive. Mark initial packages as pre-releases until runtime validation is performed, record the repository revision and publish the archive checksum if useful. No GitHub release is created by these scripts.
+
+## Regression tests
+
+Run the [offline harness](test-collector.ps1) from the repository root: `.\MSSQL\test-collector.ps1`. Harness supplied; native PowerShell execution remains pending for the release baseline. See [VALIDATION.md](VALIDATION.md) for the recorded scope and limitations.
